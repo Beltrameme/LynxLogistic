@@ -91,7 +91,6 @@ process.on('uncaughtException', (err) => {
   console.error('[uncaughtException]', err);
   appendToLog("uncaughtException", err);
 });
-const x = ;
 //config app
 const app = express();
 const port = process.env.PORT || 3000;
