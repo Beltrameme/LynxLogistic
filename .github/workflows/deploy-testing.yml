@@ -1,13 +1,16 @@
-name: Deploy Testing
+name: Build Testing
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write      # para publicar el paquete como release
+
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment: testing
+    environment: testing      # da acceso a las variables del Environment
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,28 +42,18 @@ jobs:
           CI: false
           REACT_APP_API_URL: ${{ vars.REACT_APP_API_URL }}
 
-      - name: Registrar versión
-        run: echo "${{ github.sha }}" > server/DEPLOYED_SHA
-
-      - name: Preparar SSH
+      - name: Empaquetar
         run: |
-          mkdir -p ~/.ssh && echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id && chmod 600 ~/.ssh/id
-          ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          echo "${{ github.sha }}" > server/DEPLOYED_SHA
+          (cd server && zip -qr ../server.zip . -x "node_modules/*" ".env")
+          (cd build && zip -qr ../web-build.zip .)
 
-      - name: Subir API
+      - name: Publicar paquete
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          SSH="ssh -i ~/.ssh/id -p ${{ secrets.SSH_PORT }}"
-          rsync -az --delete --exclude node_modules --exclude .env \
-            -e "$SSH" server/ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/LynxLogistic/server/
-          $SSH ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            'cd ~/LynxLogistic/server && npm ci --omit=dev && pm2 reload myapp --update-env && pm2 describe myapp | grep -q "LynxLogistic/server"'
-
-      - name: Subir front
-        run: |
-          rsync -az --delete -e "ssh -i ~/.ssh/id -p ${{ secrets.SSH_PORT }}" \
-            build/ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/LynxLogistic/build/
-
-      - name: Health check (la migración corre al arrancar)
-        run: |
-          ssh -i ~/.ssh/id -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "curl -fsS --retry 15 --retry-delay 3 --retry-connrefused ${{ vars.HEALTH_URL }}"
+          TAG="testing-${GITHUB_SHA::7}"
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" server.zip web-build.zip \
+            --target "${{ github.sha }}" --prerelease \
+            --title "Testing ${GITHUB_SHA::7}" --notes "Commit ${{ github.sha }}"
