@@ -216,7 +216,7 @@ $$ LANGUAGE plpgsql;
 DROP TRIGGER IF EXISTS trg_turbo_dispatches_single_live ON public.turbo_dispatches;
 CREATE TRIGGER trg_turbo_dispatches_single_live
   BEFORE INSERT ON public.turbo_dispatches
-  FOR EACH ROW EXECUTE FUNCTION public.turbo_dispatches_enforce_single_live();
+  FOR EACH ROW EXECUTE PROCEDURE public.turbo_dispatches_enforce_single_live();
 
 CREATE INDEX IF NOT EXISTS assistant_conversations_user_idx ON public.assistant_conversations (user_id, updated_at DESC);
 CREATE TABLE IF NOT EXISTS public.assistant_messages (

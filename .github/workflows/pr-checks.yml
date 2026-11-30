@@ -43,7 +43,7 @@ jobs:
           (git diff --name-only --diff-filter=d origin/${{ github.base_ref }}...HEAD -- "${{ matrix.scope }}" | grep -E '\.(js|jsx)$' || true) \
             | sed "s|^${{ matrix.prefix }}||" | xargs -r npx eslint --max-warnings 0
       - name: Código duplicado
-        run: npx jscpd ${{ matrix.jscpd }} --ignore --threshold 15
+        run: npx jscpd ${{ matrix.jscpd }} --threshold 15
       - name: Tests de lo modificado
         run: ${{ matrix.test }}
   migrations:
@@ -73,7 +73,7 @@ jobs:
         - run: cd server && npm ci
         - name: Migración dos veces (debe ser idempotente)
           run: cd server && node scripts/run-migrations.js && node scripts/run-migrations.js
-          
+
   gate:
     needs: [checks, migrations]
     if: always()
