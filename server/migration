@@ -1,6 +1,6 @@
 
 
--- =====================================================================
+-- ====================================================================
 -- control_tower_day_close: foto del cierre del día de la Torre de control
 -- (legacy/controlTower/controlTower.dayClose.js). Una fila por día, sacada a
 -- las 23:30 de Buenos Aires: los resúmenes tal como estaban y los envíos que
