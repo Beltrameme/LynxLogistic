@@ -50,12 +50,15 @@ jobs:
       - name: Subir API
         run: |
           SSH="ssh -i ~/.ssh/id -p ${{ secrets.SSH_PORT }}"
-          rsync -az --delete --exclude node_modules --exclude .env -e "$SSH" server/ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/server/
-          $SSH ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} 'cd ~/server && npm ci --omit=dev && pm2 reload all --update-env'
+          rsync -az --delete --exclude node_modules --exclude .env \
+            -e "$SSH" server/ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/LynxLogistic/server/
+          $SSH ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            'cd ~/LynxLogistic/server && npm ci --omit=dev && pm2 reload myapp --update-env && pm2 describe myapp | grep -q "LynxLogistic/server"'
 
       - name: Subir front
         run: |
-          rsync -az --delete -e "ssh -i ~/.ssh/id -p ${{ secrets.SSH_PORT }}" build/ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/web/
+          rsync -az --delete -e "ssh -i ~/.ssh/id -p ${{ secrets.SSH_PORT }}" \
+            build/ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/LynxLogistic/build/
 
       - name: Health check (la migración corre al arrancar)
         run: |
