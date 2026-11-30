@@ -55,11 +55,11 @@ migrations:
       PGUSER: postgres
       PGPASSWORD: test
       PGDATABASE: postgres
-      DB_HOST: localhost
-      DB_PORT: 5432
-      DB_USER: postgres
-      DB_PASSWORD: test
-      DB_NAME: postgres
+      HOST: localhost
+      POSTGRE_PORT: 5432
+      POSTGRE_USERNAME: postgres
+      POSTGRE_PASSWORD: test
+      POSTGRE_DB: postgres
     services:
       postgres:
         image: postgres:10
