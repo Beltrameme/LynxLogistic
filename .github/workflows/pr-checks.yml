@@ -49,7 +49,7 @@ jobs:
           echo "$FILES"
           echo "$FILES" | sed "s|^${{ matrix.prefix }}||" | xargs npx eslint --max-warnings 0
       - name: Código duplicado
-        run: npx jscpd ${{ matrix.jscpd }} --threshold 15
+        run: npx jscpd ${{ matrix.jscpd }} --threshold 12
       - name: Tests de lo modificado
         run: ${{ matrix.test }}
   migrations:
