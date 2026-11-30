@@ -1,24 +1,29 @@
-# .github/workflows/prepare-production.yml
 name: Prepare Production
 on:
   workflow_dispatch:
     inputs:
       sha: { description: 'Commit a promover', required: true }
+
 jobs:
   package:
     runs-on: ubuntu-latest
     environment: production
-    env:
-      VITE_API_URL: ${{ vars.VITE_API_URL }}
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ inputs.sha }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm }
-      - run: npm ci && npm run build
-      - run: |
+      - name: Build del front (con la API de producción)
+        run: |
+          npm ci
+          npm run build
+        env:
+          CI: false
+          REACT_APP_API_URL: ${{ vars.REACT_APP_API_URL }}
+      - name: Empaquetar
+        run: |
           (cd server && zip -r ../server.zip . -x "node_modules/*" ".env")
-          (cd dist && zip -r ../web-dist.zip .)
+          (cd build && zip -r ../web-build.zip .)
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ inputs.sha }}

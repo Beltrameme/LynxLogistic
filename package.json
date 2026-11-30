@@ -32,10 +32,12 @@
     "xlsx": "^0.18.5"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "lint": "eslint .",
-    "test": "vitest run --passWithNoTests"
+    "start": "react-scripts start",
+    "build": "react-scripts build",
+    "test": "react-scripts test --watchAll=false --passWithNoTests",
+    "test:watch": "react-scripts test",
+    "lint": "eslint src --ext .js,.jsx",
+    "eject": "react-scripts eject"
   },
   "eslintConfig": {
     "extends": [
