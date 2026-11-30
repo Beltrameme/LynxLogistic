@@ -73,10 +73,10 @@ jobs:
         - run: cd server && npm ci
         - name: Migración dos veces (debe ser idempotente)
           run: cd server && node scripts/run-migrations.js && node scripts/run-migrations.js
-
-    gate:
-      needs: [checks, migrations]
-      if: always()
-      runs-on: ubuntu-latest
-      steps:
-        - run: test "${{ needs.checks.result }}" = "success" && test "${{ needs.migrations.result }}" = "success"
+          
+  gate:
+    needs: [checks, migrations]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.checks.result }}" = "success" && test "${{ needs.migrations.result }}" = "success"
