@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Listas desplegables nativas (select/option): el navegador las dibuja con
+   su propio estilo (fondo blanco) y heredaban el texto claro del tema
+   oscuro, quedando ilegibles. color-scheme hace que la lista siga el tema;
+   las opciones toman los colores del tema (variables de ThemeStyleBridge). */
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+select option,
+select optgroup {
+  background-color: var(--surface-alt);
+  color: var(--text-primary);
+}
+
+/* Recorridos: con un modal abierto, nada de la página de abajo lleva vidrio
+   (backdrop-filter). Bajo el velo casi no se ve, y con el mapa del modal
+   se recalculaba en cada cuadro. Pisa los estilos en línea de Card. */
+body.lynx-modal-open * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}

@@ -1,0 +1,129 @@
+:root {
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+
+  --transition-base: 180ms ease;
+
+  --page-padding: 24px;
+  --mobile-page-padding: 20px;
+
+  --content-max-width-sm: 440px;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--background);
+  color: var(--text-primary);
+  transition:
+    background var(--transition-base),
+    color var(--transition-base);
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.driver-deliveries-filters {
+  display: grid;
+  grid-template-columns: 180px 180px minmax(240px, 1fr) auto;
+  gap: 14px;
+  align-items: end;
+}
+
+.driver-deliveries-filters__actions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 1350px) {
+  .driver-deliveries-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .driver-deliveries-filters__address,
+  .driver-deliveries-filters__actions {
+    grid-column: 1 / -1;
+  }
+
+  .driver-deliveries-filters__actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 760px) {
+  .driver-deliveries-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .driver-deliveries-filters__address,
+  .driver-deliveries-filters__actions {
+    grid-column: auto;
+  }
+}
+
+.lynx-hover-panel {
+  transform: translateY(0);
+  filter: brightness(1);
+  transition:
+    transform 200ms ease,
+    filter 200ms ease;
+  will-change: transform, filter;
+}
+
+.lynx-hover-panel:hover {
+  transform: translateY(-2px);
+  filter:
+    brightness(0.94)
+    drop-shadow(0 10px 16px rgba(0, 0, 0, 0.18));
+}
+
+.lynx-hover-control {
+  transition:
+    transform 180ms ease,
+    filter 180ms ease,
+    border-color 180ms ease;
+}
+
+.lynx-hover-control:not(:disabled):hover {
+  transform: translateY(-1px);
+  filter:
+    brightness(0.9)
+    drop-shadow(0 6px 10px rgba(0, 0, 0, 0.14));
+}
+
+.lynx-hover-control:disabled {
+  transform: none;
+  filter: none;
+}
+
+/* Acción «Responder» de un mensaje (Mensajería, Hito 2.2): visible siempre en
+   dispositivos sin hover real (táctiles, por el @media), y solo al pasar el
+   mouse o al llegar con teclado (Tab) en los que sí lo tienen -- el botón
+   sigue en el DOM y es foco-able en los dos casos, nunca display:none. */
+.lx-msg-reply-btn {
+  opacity: 1;
+  transition: opacity 120ms ease;
+}
+@media (hover: hover) {
+  .lx-msg-reply-btn {
+    opacity: 0;
+  }
+  .lx-msg-row:hover .lx-msg-reply-btn,
+  .lx-msg-row:focus-within .lx-msg-reply-btn {
+    opacity: 1;
+  }
+}

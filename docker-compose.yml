@@ -1,0 +1,57 @@
+# Despliegue completo (db + api + web) con Docker Compose.
+#   cp .env.example .env   (completar valores)
+#   docker compose up -d --build
+# La api toma TODAS sus variables del .env de la raiz (env_file); agregar una
+# variable nueva al .env no requiere tocar este archivo.
+name: lynxpack
+
+services:
+  db:
+    # postgres:10 a proposito: paridad con produccion (el upgrade de version
+    # es un proyecto aparte, no se mezcla con la migracion de infra).
+    image: postgres:10-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     ${POSTGRE_USERNAME}
+      POSTGRES_PASSWORD: ${POSTGRE_PASSWORD}
+      POSTGRES_DB:       ${POSTGRE_DB}
+      TZ:                ${TZ:-America/Argentina/Buenos_Aires}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    # Sin puertos publicados: la base solo se alcanza desde adentro de la red.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRE_USERNAME} -d $${POSTGRE_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      PORT: 5000
+      # Igual que la base: hora de Buenos Aires aunque el .env no traiga TZ.
+      TZ: ${TZ:-America/Argentina/Buenos_Aires}
+      # HOST = host de la base (ver config/database.js), no direccion de escucha.
+      HOST: db
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        REACT_APP_BASE_URL: ${REACT_APP_BASE_URL}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+volumes:
+  dbdata:

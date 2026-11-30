@@ -1,0 +1,2770 @@
+.tower-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  color: var(--text-primary);
+  /* Las grillas se acomodan al ancho de la Torre (sin el menú lateral), no al
+     de la ventana: así funciona también con media pantalla. */
+  container: tower / inline-size;
+}
+:root:has(.tower-page),
+.tower-table-scroll,
+.tower-dialog {
+  scrollbar-color: color-mix(in srgb, var(--text-secondary) 55%, var(--surface-alt)) var(--surface-alt);
+}
+:root:has(.tower-page)::-webkit-scrollbar,
+.tower-table-scroll::-webkit-scrollbar,
+.tower-dialog::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+:root:has(.tower-page)::-webkit-scrollbar-track,
+.tower-table-scroll::-webkit-scrollbar-track,
+.tower-dialog::-webkit-scrollbar-track {
+  background: var(--surface-alt);
+}
+:root:has(.tower-page)::-webkit-scrollbar-thumb,
+.tower-table-scroll::-webkit-scrollbar-thumb,
+.tower-dialog::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-secondary) 55%, var(--surface-alt));
+  border: 3px solid var(--surface-alt);
+  border-radius: 999px;
+}
+:root:has(.tower-page)::-webkit-scrollbar-corner,
+.tower-table-scroll::-webkit-scrollbar-corner,
+.tower-dialog::-webkit-scrollbar-corner {
+  background: var(--surface-alt);
+}
+.tower-board-heading p,
+.tower-dialog-head p {
+  color: var(--text-secondary);
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.tower-eyebrow {
+  color: var(--primary);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+}
+.tower-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+}
+.tower-toolbar label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+.tower-toolbar select,
+.tower-date {
+  min-height: 48px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  padding: 14px 16px;
+  font: inherit;
+  font-size: 15px;
+  box-sizing: border-box;
+}
+.tower-toolbar select {
+  color: var(--text-primary);
+  font-weight: 400;
+}
+/* Selector de día: destacado en el color de la marca. */
+.tower-date {
+  color-scheme: light dark;
+  border-color: color-mix(in srgb, var(--primary) 60%, transparent);
+  color: var(--primary);
+  font-weight: 650;
+}
+.tower-page button:focus-visible,
+.tower-page input:focus-visible,
+.tower-page select:focus-visible,
+.tower-page summary:focus-visible,
+.tower-dialog button:focus-visible,
+.tower-dialog input:focus-visible,
+.tower-dialog select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.tower-view-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.tower-view-panel[hidden] {
+  display: none;
+}
+.tower-kpis {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+}
+.tower-kpis small {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.tower-kpis strong {
+  font-size: 29px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+.tower-kpis span {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.tower-green {
+  color: var(--success, #40ba8e);
+}
+.tower-gold {
+  color: var(--primary);
+}
+.tower-board-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.tower-board-heading h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.tower-board-badges {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.tower-flex-badge {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tower-flex-badge b {
+  color: var(--primary);
+  margin-left: 8px;
+}
+.tower-badge-button {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.tower-badge-button:hover {
+  border-color: var(--text-primary);
+}
+.tower-muted {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.tower-toolbar .tower-search {
+  flex: 1;
+  min-width: 240px;
+}
+.tower-zone {
+  --zone-accent: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border);
+  border-radius: 13px;
+  overflow: hidden;
+  margin-top: 16px;
+}
+.tower-zone-unclosed {
+  margin-top: 28px;
+}
+.tower-zone summary {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  min-height: 80px;
+  box-sizing: border-box;
+  padding: 18px 20px;
+  cursor: pointer;
+  background: var(--surface);
+}
+.tower-zone summary:hover {
+  background: color-mix(in srgb, var(--zone-accent) 6%, var(--surface));
+}
+.tower-zone summary::-webkit-details-marker {
+  display: none;
+}
+.tower-zone summary > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tower-zone summary .tower-zone-identity {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+.tower-zone-identity .tower-eyebrow {
+  color: var(--text-secondary);
+  font-size: 9px;
+}
+.tower-zone summary strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 17px;
+  font-weight: 750;
+  color: var(--zone-accent);
+}
+.tower-zone-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--zone-accent);
+  flex-shrink: 0;
+}
+.tower-zone-metrics {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.tower-zone-metrics b {
+  color: var(--text-primary);
+  font-size: 15px;
+}
+.tower-active-drivers {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--success, #40ba8e);
+}
+.tower-active-drivers i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.tower-chevron {
+  transition: transform 0.15s;
+  flex-shrink: 0;
+}
+.tower-zone[open] .tower-chevron {
+  transform: rotate(180deg);
+}
+.tower-zone summary .tower-zone-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* "Desplegar" / "Ocultar" al lado del nombre: deja claro que se abre. */
+/* Solo la flecha, discreta: se marca al pasar por la fila y apunta arriba si está abierta. */
+.tower-zone-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  opacity: 0.7;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    opacity 0.15s;
+}
+.tower-zone summary:hover .tower-zone-toggle {
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  color: var(--text-primary);
+  opacity: 1;
+}
+.tower-zone[open] .tower-zone-toggle {
+  color: var(--primary);
+}
+.tower-live-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--success, #40ba8e);
+  vertical-align: middle;
+}
+.tower-location-review {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.tower-location-review h3 {
+  margin: 7px 0;
+  font-size: 16px;
+}
+.tower-location-review p {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0;
+}
+.tower-table-scroll {
+  overflow-x: auto;
+}
+.tower-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  white-space: nowrap;
+  text-align: left;
+}
+.tower-table th {
+  padding: 12px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.tower-table td {
+  padding: 13px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.tower-table tr:last-child td {
+  border-bottom: 0;
+}
+.tower-table tbody tr:hover {
+  background: var(--primary-soft);
+}
+.tower-table tbody tr.tower-driver-row {
+  cursor: pointer;
+}
+.tower-table tbody tr.tower-driver-row:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.tower-table td small {
+  display: block;
+  margin-top: 5px;
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+.tower-driver-link {
+  background: none;
+  border: 0;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 650;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.tower-driver-link:hover {
+  color: var(--primary);
+}
+.tower-driver-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.tower-alert-bell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+.tower-alert-bell.warning {
+  color: #e3b33f;
+  background: rgba(227, 179, 63, 0.12);
+}
+.tower-alert-bell.critical {
+  color: #ff7777;
+  background: rgba(255, 90, 90, 0.14);
+}
+.tower-alert-bell.muted {
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--text-secondary) 12%, transparent);
+}
+.tower-number-flex {
+  display: inline-block;
+  min-width: 28px;
+  text-align: center;
+  padding: 4px 7px;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  border-radius: 7px;
+  font-weight: 750;
+}
+/* Mismo formato que Flex, en un violeta apagado para distinguir los particulares. */
+.tower-number-nonflex {
+  --nonflex: #9384d4;
+  display: inline-block;
+  min-width: 28px;
+  text-align: center;
+  padding: 4px 7px;
+  color: var(--nonflex);
+  background: color-mix(in srgb, var(--nonflex) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--nonflex) 42%, transparent);
+  border-radius: 7px;
+  font-weight: 750;
+}
+.tower-progress {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tower-progress progress {
+  width: 55px;
+  height: 5px;
+  accent-color: var(--success, #40ba8e);
+}
+.tower-progress small {
+  margin: 0;
+}
+.tower-state {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--primary-soft);
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+.tower-state.inTransit,
+.tower-state.pending {
+  color: var(--primary);
+}
+.tower-state.delivered {
+  color: var(--success, #40ba8e);
+  background: rgba(64, 186, 142, 0.09);
+}
+.tower-state.incident,
+.tower-state.cancelled {
+  color: #d56868;
+  background: rgba(213, 104, 104, 0.09);
+}
+.tower-state.delayed {
+  color: #e3b33f;
+  background: rgba(227, 179, 63, 0.1);
+}
+.tower-state.rescheduled {
+  color: var(--text-secondary);
+}
+.tower-empty {
+  text-align: center;
+  padding: 28px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  white-space: normal;
+}
+.tower-error {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(213, 104, 104, 0.06);
+  color: #d56868;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.tower-dialog {
+  width: min(1150px, calc(100vw - 64px));
+  max-height: 85vh;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+  color: var(--text-primary);
+  background: var(--surface-alt, var(--background));
+  box-shadow: var(--shadow);
+}
+.tower-toolbar select option {
+  background: var(--surface-alt, var(--background));
+  color: var(--text-primary);
+}
+.tower-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+}
+.tower-dialog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.tower-dialog-head h2 {
+  font-size: 26px;
+  margin: 7px 0;
+}
+.tower-dialog-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.tower-dialog-kpis small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 11px;
+  margin-bottom: 9px;
+}
+.tower-dialog-kpis strong {
+  font-size: 22px;
+}
+.tower-map-section {
+  margin: 8px 0 18px;
+}
+.tower-map-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 9px;
+  font-size: 13px;
+}
+.tower-map-heading span {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.tower-map-filters {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 9px;
+}
+.tower-map-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tower-map-filter {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 10px;
+  color: var(--text-primary);
+  background: var(--surface);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+.tower-map-filter.active {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+.tower-map-filter:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.tower-map-frame {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.tower-map-canvas {
+  height: 330px;
+  width: 100%;
+  background: var(--surface);
+}
+.tower-map-placeholder {
+  height: 330px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.tower-map-empty {
+  height: 90px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.tower-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+.tower-map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tower-map-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.leaflet-popup-content {
+  line-height: 1.55;
+}
+.leaflet-popup-content div {
+  margin-top: 3px;
+}
+@container tower (max-width: 1150px) {
+  .tower-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container tower (max-width: 950px) {
+  .tower-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container tower (max-width: 620px) {
+  .tower-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .tower-dialog {
+    width: calc(100vw - 24px);
+    padding: 16px;
+  }
+  .tower-dialog-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tower-zone summary > div {
+    flex-wrap: wrap;
+  }
+}
+.tower-summary-kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.tower-summary-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 96px;
+  border-top: 2px solid var(--border);
+}
+.tower-summary-kpi small {
+  display: block;
+  max-width: 100%;
+  color: var(--text-secondary);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+.tower-summary-kpi strong {
+  display: block;
+  margin: 0;
+  font-size: 25px;
+  line-height: 1.1;
+}
+.tower-kpi-note {
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.3;
+}
+.tower-summary-kpi.tower-summary-gold {
+  border-top-color: var(--primary);
+}
+.tower-summary-kpi.tower-summary-gold strong {
+  color: var(--primary);
+}
+.tower-summary-kpi.tower-summary-warning {
+  border-top-color: #e56c75;
+}
+.tower-summary-kpi.tower-summary-warning strong {
+  color: #e56c75;
+}
+.tower-summary-progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.tower-summary-progress-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.tower-summary-progress-head small {
+  color: var(--primary);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tower-summary-progress-head strong {
+  font-size: 18px;
+}
+.tower-summary-progress-head > span {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+.tower-summary-progress progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+.tower-summary-progress progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: var(--surface-alt);
+}
+.tower-summary-progress progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--primary);
+}
+.tower-summary-progress progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--primary);
+}
+.tower-summary-progress-stats {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 12px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.tower-summary-progress-stats b {
+  margin-right: 4px;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+.tower-summary-progress-stats b.tower-number-flex {
+  color: var(--primary);
+}
+/* De 4 columnas pasa directo a 2: con 3 quedan filas incompletas. */
+@container tower (max-width: 900px) {
+  .tower-summary-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Recorrido del chofer: paradas numeradas en el mapa y en la lista. */
+.tower-route-stop span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid #17181b;
+  color: #111;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+/* Parada de la última entrega: celeste, más grande y con borde blanco, como en el mapa por estado. */
+.tower-route-stop.last-delivery span {
+  width: 32px;
+  height: 32px;
+  border: 3px solid #ffffff;
+  font-size: 12px;
+}
+.tower-route-list {
+  margin-top: 12px;
+}
+.tower-route-order {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 11px;
+  background: #a7a7ad;
+  color: #111;
+  font-size: 11px;
+  font-weight: 800;
+}
+.tower-route-order.delivered {
+  background: #48bd8d;
+}
+.tower-route-order.incident {
+  background: #df6666;
+}
+.tower-route-gap.warning {
+  color: #e3b33f;
+  font-weight: 700;
+}
+.tower-route-gap.critical {
+  color: #ff7777;
+  font-weight: 700;
+}
+/* Ubicar choferes. */
+.tower-locate-section {
+  margin-top: 24px;
+}
+.tower-locate-section h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+.tower-locate .tower-error {
+  margin-top: 14px;
+}
+/* Alertas geográficas. */
+/* Cadencia y acciones de panel (descargas). */
+.tower-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.tower-panel-actions > :last-child {
+  margin-left: auto;
+}
+.tower-panel-actions-start > :last-child {
+  margin-left: 0;
+}
+.tower-zone .tower-panel-actions {
+  padding: 0 16px;
+}
+/* Selección por zona en el mapa del chofer. */
+.tower-map-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.tower-map-tools strong {
+  color: var(--text-primary);
+}
+.tower-map-copy-error {
+  color: #d56868;
+}
+/* Alertas geográficas: misma lectura que la Torre original. */
+.tower-geo-kpis {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-bottom: 16px;
+}
+.tower-geo-kpis strong.tower-geo-main {
+  color: #ff7777;
+}
+.tower-geo-kpis strong.tower-geo-light {
+  color: #e3b33f;
+}
+.tower-geo-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 16px;
+  align-items: start;
+}
+.tower-geo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 820px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.tower-geo-driver {
+  /* Sin esto la lista con scroll las comprime y se cortan a la mitad. */
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.tower-geo-driver header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.tower-geo-driver header div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.tower-geo-driver header span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.tower-link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tower-geo-item {
+  display: flex;
+  gap: 14px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.tower-geo-item:last-child {
+  border-bottom: 0;
+}
+.tower-geo-item:hover {
+  background: var(--primary-soft);
+}
+.tower-geo-item.selected {
+  box-shadow: inset 0 0 0 1px var(--primary);
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+}
+.tower-geo-item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.tower-geo-distance-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 76px;
+  padding: 8px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  text-align: center;
+}
+.tower-geo-distance-box strong {
+  font-size: 15px;
+}
+.tower-geo-distance-box small {
+  font-size: 9px;
+  color: var(--text-secondary);
+}
+.tower-geo-severity {
+  margin-bottom: 4px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tower-geo-severity.main {
+  color: #ff7777;
+}
+.tower-geo-severity.light {
+  color: #e3b33f;
+}
+.tower-geo-item-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+}
+.tower-geo-item-body small {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+.tower-geo-item-body p {
+  margin: 2px 0 0;
+  color: #e3b33f;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.tower-geo-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.tower-geo-chip {
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--surface-alt);
+  color: var(--text-secondary);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+.tower-geo-chip.flex {
+  background: rgba(229, 173, 63, 0.14);
+  color: #e5ad3f;
+}
+.tower-geo-chip.particular {
+  background: rgba(147, 132, 212, 0.16);
+  color: #a99bea;
+}
+.tower-geo-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+.tower-geo-actions a {
+  text-decoration: none;
+}
+.tower-geo-detail {
+  position: sticky;
+  top: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.tower-geo-detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.tower-geo-detail-head h3 {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.tower-geo-legend {
+  display: flex;
+  gap: 12px;
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+.tower-geo-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.tower-geo-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.tower-geo-legend i.ring {
+  background: transparent;
+  border: 2px solid;
+  box-sizing: border-box;
+}
+.tower-geo-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.tower-geo-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.tower-geo-facts small {
+  color: var(--text-secondary);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tower-geo-facts strong {
+  font-size: 13px;
+}
+.tower-geo-facts span {
+  color: var(--text-secondary);
+  font-size: 9px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.tower-geo-map {
+  height: 430px;
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.tower-geo-footer {
+  margin: 10px 0 0;
+}
+@container tower (max-width: 900px) {
+  .tower-geo-layout {
+    grid-template-columns: 1fr;
+  }
+  .tower-geo-kpis {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .tower-geo-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tower-geo-detail {
+    position: static;
+  }
+}
+.tower-map-tools svg {
+  flex: none;
+}
+/* Sin asignar. */
+.tower-board-heading h2 .tower-muted {
+  margin-left: 6px;
+  font-size: 14px;
+}
+.tower-inline-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tower-unassigned-client {
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 800;
+}
+.tower-unassigned-map {
+  margin-top: 12px;
+}
+/* El detalle tiene alto fijo y la lista de envíos toma esa altura con su
+   propio scroll, así los dos paneles terminan juntos. La tabla de choferes
+   tiene alto fijo (5 filas) y su propio scroll, así el mapa es siempre igual;
+   sin choferes cerca la tabla se achica y el mapa crece en vez de dejar un hueco. */
+.tower-unassigned-layout {
+  align-items: stretch;
+}
+.tower-unassigned-layout .tower-geo-list {
+  contain: size;
+  max-height: none;
+}
+.tower-unassigned-layout .tower-geo-detail {
+  display: flex;
+  flex-direction: column;
+  height: 860px;
+}
+.tower-unassigned-layout .tower-table-scroll {
+  height: 340px;
+  flex: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tower-unassigned-layout .tower-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.tower-unassigned-layout .tower-geo-detail.no-candidates .tower-table-scroll {
+  height: auto;
+}
+.tower-unassigned-layout .tower-unassigned-map {
+  flex: 1;
+  display: flex;
+  min-height: 300px;
+}
+.tower-unassigned-layout .tower-geo-map {
+  flex: 1;
+  height: auto;
+}
+/* En una columna la lista va arriba del detalle: vuelve a su alto propio. */
+@container tower (max-width: 900px) {
+  .tower-unassigned-layout .tower-geo-list {
+    contain: none;
+    max-height: 520px;
+  }
+}
+.tower-table tbody tr.tower-row-selected {
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+.tower-geo-status {
+  font-weight: 700;
+}
+.tower-geo-status.delivered {
+  color: var(--success, #40ba8e);
+}
+
+.tower-geo-search {
+  margin-bottom: 16px;
+}
+
+/* Encabezado: panel flotante como la barra de Lynx, con las vistas, la
+   campanita de alertas y la sincronización. */
+.tower-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  backdrop-filter: var(--glass);
+  -webkit-backdrop-filter: var(--glass);
+  /* Queda pegado debajo de la barra de Lynx al bajar, como una extensión de ella. */
+  position: sticky;
+  top: 104px;
+  z-index: 15;
+}
+.tower-header .tower-pill {
+  background: var(--surface-alt);
+}
+.tower-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.tower-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.tower-pill b {
+  color: var(--text-primary);
+  font-weight: 750;
+}
+.tower-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+}
+.tower-dot.ok {
+  background: var(--success, #40ba8e);
+}
+.tower-dot.stale {
+  background: #e3b33f;
+}
+.tower-dot.never_synced {
+  background: #df6666;
+}
+.tower-pill-badge {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+}
+.tower-pill-badge.off {
+  background: var(--surface-alt);
+  color: var(--text-secondary);
+}
+@media (max-width: 700px) {
+  .tower-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .tower-pills {
+    justify-content: flex-start;
+  }
+  .tower-pill {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .tower-geo-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tower-geo-facts {
+    grid-template-columns: 1fr;
+  }
+  .tower-board-heading {
+    flex-wrap: wrap;
+  }
+}
+/* Detalle del chofer: acciones de la zona dibujada y conteo. */
+.tower-map-tools .tower-map-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.tower-map-filter.tower-map-action {
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+  background: var(--primary-soft);
+  font-weight: 700;
+}
+.tower-dialog-count {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 14px 0 10px;
+}
+.tower-dialog-count strong {
+  font-size: 14px;
+}
+.tower-dialog-count span {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.tower-summary-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.tower-board-heading-start {
+  justify-content: flex-start;
+}
+.tower-view-description {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.6;
+}
+/* Alertas arriba de las zonas de Monitoreo (compactas). */
+.tower-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: rgba(255, 90, 90, 0.16);
+  color: #ff7777;
+  font-size: 11px;
+  font-weight: 800;
+}
+.tower-alert-main,
+.tower-alert-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.tower-alert-main small,
+.tower-alert-fact small {
+  color: var(--text-secondary);
+  font-size: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tower-alert-level {
+  justify-self: start;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tower-alert-level.critical,
+.tower-alert-level.review {
+  color: #ff7777;
+  background: rgba(255, 90, 90, 0.14);
+}
+.tower-alert-level.warning {
+  color: #e3b33f;
+  background: rgba(227, 179, 63, 0.14);
+}
+.tower-alert-level.noDeliveries {
+  color: var(--text-secondary);
+  background: var(--surface-alt);
+}
+@media (max-width: 900px) {
+  .tower-alert-fact {
+    display: none;
+  }
+}
+.tower-alert-empty {
+  margin: 0;
+  padding: 0 16px 12px;
+}
+.tower-tab-badge.empty {
+  background: var(--surface-alt);
+  color: var(--text-secondary);
+}
+/* "En reparto Flex" destacado y desplegable. */
+.tower-kpi-toggle {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 24px;
+}
+.tower-kpi-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.tower-summary-kpi.tower-summary-highlight {
+  height: 100%;
+  box-sizing: border-box;
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+  background: color-mix(in srgb, var(--primary) 9%, var(--surface));
+}
+.tower-summary-kpi.tower-summary-highlight strong {
+  color: var(--primary);
+}
+.tower-kpi-toggle:hover .tower-summary-highlight {
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface));
+}
+.tower-flex-panel {
+  margin-bottom: 16px;
+}
+.tower-flex-panel .tower-toolbar {
+  align-items: center;
+  margin-bottom: 12px;
+}
+/* En «Hoy», choferes que solo tienen carga de días anteriores: se ven, apagados. */
+.tower-table tbody tr.tower-driver-row-previous {
+  opacity: 0.55;
+}
+
+/* Alertas: toda la fila abre lo que señala. */
+
+/* Zona desplegada: el encabezado entero toma el tono de la zona, sin apagar el nombre. */
+.tower-zone[open] > summary,
+.tower-zone[open] > summary:hover {
+  background: color-mix(in srgb, var(--text-primary) 4%, var(--surface));
+}
+
+/* Tablas de zona: todo lo que sigue a "Chofer actual" va centrado bajo su título. */
+.tower-table-centered th:not(:first-child),
+.tower-table-centered td:not(:first-child) {
+  text-align: center;
+}
+.tower-table-centered td:not(:first-child) .tower-progress {
+  justify-content: center;
+}
+
+/* «De días anteriores» al lado de los números de en camino: chico y gris, en
+   la misma línea para que la fila no se desalinee. */
+.tower-cell-inline {
+  position: relative;
+  display: inline-block;
+}
+/* Fuera del flujo, a la derecha: el número queda centrado bajo su título. */
+.tower-cell-inline .tower-previous-note {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-left: 5px;
+}
+.tower-previous-note {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tower-previous-note:hover,
+.tower-previous-note:focus-visible {
+  text-decoration: underline;
+  outline: none;
+}
+.tower-state.previous {
+  color: #8fb3d9;
+  background: rgba(143, 179, 217, 0.1);
+  border: 1px dashed rgba(143, 179, 217, 0.55);
+}
+
+/* Aviso arriba del detalle cuando se abre desde una alerta. */
+.tower-dialog-focus {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--text-secondary);
+  background: var(--surface);
+  font-size: 13px;
+}
+.tower-dialog-focus strong {
+  font-size: 15px;
+}
+.tower-dialog-focus.critical {
+  border-left-color: #df6666;
+  background: rgba(223, 102, 102, 0.08);
+}
+.tower-dialog-focus.warning {
+  border-left-color: #e5ad3f;
+  background: rgba(229, 173, 63, 0.08);
+}
+.tower-dialog-focus.previous {
+  border-left-color: #8fb3d9;
+  background: rgba(143, 179, 217, 0.08);
+}
+
+/* Referencias del mapa: de días anteriores y la última entrega a la derecha. */
+.tower-legend-last {
+  margin-left: auto;
+  color: #43bdf2;
+}
+/* Nombre de la zona (CABA, OESTE, SUR, NORTE) en gris, discreto. */
+.tower-zone-name {
+  color: var(--text-secondary);
+}
+/* "Orden de las visitas": una parada de ejemplo con su número. */
+.tower-map-legend i.tower-legend-order {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #3a3b40;
+  border: 1px solid #ffffff;
+  color: #ffffff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+/* En el detalle del chofer el aviso va debajo del número, dentro de la tarjeta. */
+.tower-dialog-kpis .tower-previous-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+}
+
+/* Debajo del nombre del chofer: alerta y extras en una línea chica. */
+.tower-driver-note {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.tower-driver-note.critical {
+  color: #df6666;
+}
+.tower-driver-note.warning {
+  color: #e5ad3f;
+}
+.tower-driver-note.unclosed {
+  color: #e56c75;
+}
+/* Detalle del chofer: lo sin cerrar de días anteriores, primero y marcado. */
+.tower-dialog-unclosed {
+  margin-bottom: 16px;
+}
+.tower-dialog-unclosed .tower-dialog-focus {
+  margin-bottom: 8px;
+}
+.tower-state.noDeliveries {
+  color: var(--text-secondary);
+  background: var(--surface-alt);
+}
+
+/* Detalle del chofer: cobros, cambios, retiros y por Meli como tarjetas chicas con ícono. */
+.tower-dialog-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.tower-extra {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 180px;
+  padding: 10px 16px 10px 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.tower-extra strong {
+  display: block;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+.tower-extra strong b {
+  margin-left: 8px;
+}
+.tower-extra small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.tower-extra-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.tower-extra-icon.collection {
+  color: #48bd8d;
+  background: rgba(72, 189, 141, 0.14);
+}
+.tower-extra-icon.exchange {
+  color: #a99bea;
+  background: rgba(147, 132, 212, 0.16);
+}
+.tower-extra-icon.pickup {
+  color: #5a9cff;
+  background: rgba(90, 156, 255, 0.14);
+}
+.tower-extra-icon.meli {
+  color: #e5ad3f;
+  background: rgba(229, 173, 63, 0.14);
+}
+
+.tower-violet {
+  color: #9384d4;
+}
+
+/* Detalle del chofer: Hoy / De días anteriores / Todos (mapa y lista). */
+.tower-scope-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+/* «Ver orden de recorrido»: más visible y con una pulsación al activarlo. */
+@keyframes tower-route-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(67, 189, 242, 0.6);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(67, 189, 242, 0);
+  }
+}
+
+/* «Dibujar zona»: más chico y separado de los bordes del mapa. */
+.tower-map-frame > .tower-map-tools {
+  padding: 8px 10px 0;
+}
+
+.tower-scope-narrow {
+  padding: 7px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.tower-scope-narrow:hover {
+  color: var(--text-primary);
+}
+
+.tower-dialog-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.tower-dialog-filters .tower-scope-tabs {
+  margin: 0;
+}
+.tower-show-on-map {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #43bdf2;
+  font-size: 11px;
+  cursor: pointer;
+}
+.tower-show-on-map:hover,
+.tower-show-on-map:focus-visible {
+  text-decoration: underline;
+  outline: none;
+}
+
+/* Tarjetas del chofer que filtran: mismo aspecto que una tarjeta, clickeables. */
+.tower-kpi-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.tower-kpi-filter:hover,
+.tower-kpi-filter:focus-visible {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  outline: none;
+}
+.tower-kpi-filter.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+/* Resumen: una torta por zona, con su atajo a las alertas. */
+.tower-zone-charts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.tower-zone-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  --zone-accent: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.tower-zone-chart header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+}
+.tower-zone-chart header strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--zone-accent);
+  font-size: 14px;
+}
+.tower-zone-chart-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tower-zone-chart-body svg {
+  flex: none;
+}
+.tower-zone-chart-body circle {
+  transition: opacity 0.15s ease;
+}
+.tower-zone-chart-body svg:hover circle:not(:first-child) {
+  opacity: 0.75;
+}
+.tower-zone-chart-body svg circle:hover {
+  opacity: 1;
+}
+.tower-donut-value {
+  fill: var(--text-primary);
+  font-size: 20px;
+  font-weight: 800;
+}
+.tower-donut-caption {
+  fill: var(--text-secondary);
+  font-size: 10px;
+}
+.tower-zone-chart-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.tower-zone-chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tower-zone-chart-legend i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.tower-zone-chart-legend b {
+  margin-left: auto;
+  color: var(--text-primary);
+}
+.tower-zone-chart-alerts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tower-zone-chart-alerts button {
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+}
+.tower-zone-chart-alerts button.has-alerts {
+  border-color: rgba(229, 173, 63, 0.55);
+  color: #e5ad3f;
+  background: rgba(229, 173, 63, 0.08);
+}
+.tower-zone-chart-alerts button:hover {
+  color: var(--text-primary);
+}
+@container tower (max-width: 1050px) {
+  .tower-zone-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container tower (max-width: 520px) {
+  .tower-zone-charts {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Alertas geográficas: el estado del envío va a la derecha de las etiquetas. */
+.tower-geo-chips .tower-geo-status {
+  margin-left: auto;
+}
+.tower-geo-kpis strong.tower-geo-pending {
+  color: #df6666;
+}
+/* Sin asignar: pendiente sin chofer, en rojo. */
+.tower-state.unassigned {
+  color: #df6666;
+  background: rgba(223, 102, 102, 0.1);
+}
+
+/* Listas de envíos: el cliente se lee primero; el tracking, chico y en gris. */
+.tower-table .tower-client {
+  color: var(--text-primary);
+  font-size: 14px;
+}
+/* Tipo de envío: Flex amarillo, particular violeta. */
+.tower-type {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 12px;
+}
+.tower-type.flex {
+  color: #e5ad3f;
+  background: rgba(229, 173, 63, 0.12);
+}
+.tower-type.particular {
+  color: #a99bea;
+  background: rgba(147, 132, 212, 0.14);
+}
+
+/* Buscador de Monitoreo: resultados en una lista debajo del campo. */
+.tower-search-finder {
+  position: relative;
+  /* Por encima de las zonas que siguen. */
+  z-index: 30;
+}
+.tower-finder {
+  position: absolute;
+  z-index: 20;
+  /* Opaco: --surface es casi transparente en modo oscuro. */
+  background: var(--surface-alt);
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 6px 0 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  max-height: 360px;
+  overflow-y: auto;
+}
+.tower-finder button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tower-finder button:hover,
+.tower-finder button.active,
+.tower-finder button:focus-visible {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--primary) 9%, var(--surface-alt));
+  outline: none;
+}
+.tower-finder-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.tower-finder-main small {
+  color: var(--text-secondary);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tower-finder-empty {
+  padding: 10px 12px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* Marcador de días anteriores: color de su estado, ícono ↺ y borde punteado. */
+.tower-prev-marker span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 2px dashed #ffffff;
+  border-radius: 50%;
+  color: #111214;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+.tower-prev-marker.selected span {
+  border-style: solid;
+  border-width: 3px;
+}
+.tower-map-legend .tower-legend-previous {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 1.5px dashed currentColor;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 9px;
+  font-style: normal;
+}
+.tower-map-missing {
+  color: #e5ad3f;
+  font-style: normal;
+}
+
+/* Vistas de la Torre: pestañas tipo pastilla dentro del panel del encabezado. */
+.tower-view-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-alt);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tower-view-tabs::-webkit-scrollbar {
+  display: none;
+}
+.tower-view-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.tower-view-tab:hover {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+.tower-view-tab.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+.tower-view-tab:focus-visible,
+.tower-bell:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.tower-view-tab-count {
+  min-width: 18px;
+  padding: 1px 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: rgba(255, 90, 90, 0.16);
+  color: #ff7777;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* Campanita de alertas, como la de la barra de Lynx. */
+.tower-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-alt);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.tower-bell.has-alerts {
+  color: var(--primary);
+}
+.tower-bell:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.tower-bell-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  background: #df4f4f;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Panel de alertas: se abre encima, a la derecha, sin mover las zonas. */
+.tower-dialog.tower-alerts-panel {
+  width: min(460px, calc(100vw - 32px));
+  height: calc(100vh - 32px);
+  max-height: none;
+  margin: 16px 16px 16px auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.tower-dialog.tower-alerts-panel:not([open]) {
+  display: none;
+}
+.tower-alerts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.tower-alerts-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 20px;
+}
+.tower-alerts-close {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.tower-alerts-list {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* Separador de bloques del panel (inactividad / envíos a revisar). */
+.tower-alerts-section {
+  margin: 4px 0 -6px;
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tower-alerts-section ~ .tower-alerts-section {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.tower-alerts-section span {
+  margin-left: 6px;
+  color: var(--text-secondary);
+}
+.tower-alerts-group h3 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 2px 8px;
+  background: var(--surface-alt, var(--background));
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+/* Cada zona del panel arranca plegada: el encabezado es una fila liviana
+   (sin recuadro) con una línea fina debajo; al pasar el mouse se aclara. */
+.tower-alerts-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 2px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.tower-alerts-toggle:hover,
+.tower-alerts-toggle:focus-visible {
+  border-bottom-color: var(--text-primary);
+  color: var(--text-primary);
+  outline: none;
+}
+.tower-alerts-toggle em {
+  margin-left: auto;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.tower-alerts-group.open .tower-alerts-toggle {
+  color: var(--text-primary);
+}
+.tower-alerts-group.open .tower-chevron {
+  transform: rotate(180deg);
+}
+.tower-alerts-group.open ul {
+  margin-top: 8px;
+}
+.tower-alerts-group h3 span {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.tower-alerts-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tower-alerts-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  cursor: pointer;
+  font-size: 13px;
+}
+.tower-alerts-list li:hover,
+.tower-alerts-list li:focus-visible {
+  background: var(--primary-soft);
+  outline: none;
+}
+.tower-alert-facts {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.tower-alert-facts b {
+  color: var(--text-primary);
+}
+
+/* Detalle del chofer: la última entrega al lado del nombre. */
+.tower-dialog-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+}
+.tower-dialog-head .tower-dialog-title h2 {
+  margin: 0;
+  line-height: 1.2;
+}
+.tower-dialog-last {
+  padding: 6px 10px;
+  /* Mismo celeste que el punto de la última entrega en el mapa. */
+  border: 1px solid color-mix(in srgb, #43bdf2 45%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, #43bdf2 10%, transparent);
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+/* Mismo celeste que el punto de la última entrega en el mapa. */
+.tower-dialog-last b {
+  margin-left: 4px;
+  color: #43bdf2;
+}
+
+/* Tabla de zona: en camino arriba y la barra de avance justo debajo. */
+.tower-transit-progress {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.tower-transit-progress .tower-cell-inline {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.tower-transit-progress .tower-cell-inline b {
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  /* En celular el encabezado ocupa mucho: no queda fijo. */
+  .tower-header {
+    position: static;
+  }
+  .tower-view-tabs {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .tower-bell {
+    flex: none;
+  }
+}
+
+/* Colores normalizados: zonas y secciones van en el mismo tono neutro y se
+   distinguen por el texto. El color queda para lo que significa algo: alertas,
+   entregados, Flex y particulares. */
+.tower-zone summary strong,
+.tower-zone-chart header strong {
+  color: var(--text-primary);
+}
+/* Desplegada: se marca con el acento de Lynx, igual para todas. */
+.tower-zone[open] {
+  border-left-color: var(--primary);
+}
+
+/* Datos que no se pudieron actualizar y aviso de día pasado. */
+.tower-pill.tower-pill-stale {
+  border-color: color-mix(in srgb, #e3b33f 55%, transparent);
+  color: #e3b33f;
+}
+.tower-past-note {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--primary);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* Cambios y cobros: filtros en pastillas, un grupo por chofer y tipo con su aviso. */
+.tower-managements-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 16px 0;
+}
+.tower-managements-filters .tower-search {
+  flex: 1;
+  min-width: 220px;
+}
+.tower-managements {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tower-management-group {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.tower-management-group header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.tower-management-group header small {
+  color: var(--text-secondary);
+}
+.tower-management-group header .tower-link-button {
+  margin-left: auto;
+}
+.tower-management-type {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+.tower-management-type.exchange {
+  color: #43bdf2;
+  background: color-mix(in srgb, #43bdf2 14%, transparent);
+}
+.tower-management-type.pickup {
+  color: #e9965b;
+  background: color-mix(in srgb, #e9965b 14%, transparent);
+}
+.tower-management-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tower-management-group li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 12px;
+}
+.tower-management-group li + li {
+  border-top: 1px solid var(--border);
+}
+.tower-management-group li.sent {
+  opacity: 0.5;
+}
+.tower-management-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--success, #40ba8e);
+  cursor: pointer;
+}
+.tower-management-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.tower-management-main > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tower-management-main small {
+  color: var(--text-secondary);
+}
+.tower-management-amount {
+  color: var(--success, #40ba8e);
+}
+
+/* Envíos del detalle del chofer: una fila por envío con el borde del color del
+   estado, igual que en el mapa (en camino: amarillo Flex o violeta particular). */
+.tower-shipment-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tower-shipment-row {
+  --row-color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--row-color);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 12px;
+}
+.tower-shipment-row.inTransit.flex,
+.tower-shipment-row.pending.flex {
+  --row-color: #e5ad3f;
+}
+.tower-shipment-row.inTransit.particular,
+.tower-shipment-row.pending.particular {
+  --row-color: #a99bea;
+}
+.tower-shipment-row.delivered {
+  --row-color: var(--success, #40ba8e);
+}
+.tower-shipment-row.incident,
+.tower-shipment-row.cancelled {
+  --row-color: #d56868;
+}
+.tower-shipment-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tower-shipment-row-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.tower-shipment-row-top strong {
+  font-size: 13px;
+}
+.tower-shipment-row-address {
+  color: var(--text-primary);
+}
+.tower-shipment-row-main small,
+.tower-shipment-row-state small {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.tower-shipment-row-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+}
+.tower-type.management {
+  color: #43bdf2;
+  background: color-mix(in srgb, #43bdf2 14%, transparent);
+}
+.tower-type.collection {
+  color: var(--success, #40ba8e);
+  background: color-mix(in srgb, var(--success, #40ba8e) 12%, transparent);
+}
+.tower-type.previous {
+  color: var(--text-secondary);
+  background: var(--primary-soft);
+}
+.tower-pin-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.tower-pin-button:hover,
+.tower-pin-button:focus-visible {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  outline: none;
+}
+.tower-pin-button:disabled {
+  color: var(--text-secondary);
+  opacity: 0.35;
+  cursor: default;
+}
+.tower-pin-button:disabled:hover {
+  border-color: var(--border);
+  background: transparent;
+}
+@container tower (max-width: 620px) {
+  .tower-shipment-row {
+    flex-wrap: wrap;
+  }
+  .tower-shipment-row-state {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+/* En depósito: tipo y estado en una misma fila de pastillas. */
+/* Tipo y estado en una fila; en angosto, uno debajo del otro, alineados y con scroll horizontal. */
+.tower-depot-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 16px;
+}
+.tower-zone .tower-depot-filters .tower-panel-actions {
+  margin: 0;
+  padding: 0;
+}
+.tower-depot-filters .tower-map-filter-group {
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tower-depot-filters .tower-map-filter {
+  white-space: nowrap;
+}
+@container tower (max-width: 620px) {
+  .tower-depot-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Vista previa del mapa del chofer (al dejar el mouse sobre su nombre en Monitoreo). */
+.tower-driver-preview {
+  position: fixed;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  border-radius: 16px !important;
+  background: var(--surface-alt, var(--background)) !important;
+  pointer-events: none;
+}
+.tower-driver-preview > strong {
+  font-size: 14px;
+}
+.tower-driver-preview .tower-map-canvas,
+.tower-driver-preview .tower-map-placeholder {
+  height: 230px;
+}
+
+/* Sin asignar: "Por encontrar" / "Entregados", separados de la lista y sin cortarse en angosto. */
+.tower-unassigned-lists {
+  flex-wrap: wrap;
+  margin: 4px 0 16px;
+}
+.tower-unassigned-lists .tower-map-filter {
+  white-space: nowrap;
+}
+/* Monitoreo: "Sin asignar" junto a los demás datos, con el número en rojo. */
+.tower-badge-alert b {
+  color: #e56c75;
+}
+
+/* Zona abierta: los envíos sin chofer van en el encabezado, no como fila de chofer. */
+.tower-zone-unassigned {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, #e56c75 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, #e56c75 10%, transparent);
+  color: #e56c75;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tower-zone-unassigned b {
+  color: #e56c75;
+}
+.tower-zone-unassigned:hover,
+.tower-zone-unassigned:focus-visible {
+  border-color: #e56c75;
+  outline: none;
+}
+
+/* Cambios y cobros: las tarjetas de tipo son el filtro (la elegida, con borde de color). */
+.tower-management-types {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.tower-management-type-card {
+  --type-color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.tower-management-type-card.collection {
+  --type-color: var(--primary);
+}
+.tower-management-type-card.exchange {
+  --type-color: #43bdf2;
+}
+.tower-management-type-card.pickup {
+  --type-color: #e9965b;
+}
+.tower-management-type-card small {
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tower-management-type-card strong {
+  color: var(--type-color);
+  font-size: 26px;
+  line-height: 1;
+}
+.tower-management-type-card span {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.tower-management-type-card:hover,
+.tower-management-type-card:focus-visible {
+  border-color: color-mix(in srgb, var(--type-color) 60%, transparent);
+  outline: none;
+}
+.tower-management-type-card.active {
+  border-color: var(--type-color);
+  background: color-mix(in srgb, var(--type-color) 8%, var(--surface));
+}
+@container tower (max-width: 620px) {
+  .tower-management-types {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Estado: pestañas con su cantidad, subrayada la elegida. */
+.tower-management-states {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.tower-management-states button {
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.tower-management-states button b {
+  margin-left: 4px;
+  color: inherit;
+  font-weight: 700;
+}
+.tower-management-states button:hover {
+  color: var(--text-primary);
+}
+.tower-management-states button.active {
+  border-bottom-color: var(--primary);
+  color: var(--text-primary);
+}
+.tower-management-states button.active b {
+  color: var(--primary);
+}
+/* Día y asignación: secundarios, desplegables chicos con su nombre. */
+.tower-management-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+.tower-management-select select {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+}
