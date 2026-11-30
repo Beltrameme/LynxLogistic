@@ -1,0 +1,29 @@
+# Frontend (CRA) servido por nginx. Contexto de build: la raiz del repo.
+#   docker build -f Dockerfile.web --build-arg REACT_APP_BASE_URL=https://... .
+FROM node:22-alpine AS build
+
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm ci
+
+COPY tsconfig.json tailwind.config.js postcss.config.js ./
+COPY public ./public
+COPY src ./src
+
+# URL publica de la API: CRA la hornea en el bundle en el momento del build.
+# Sin el argumento queda la de produccion.
+ARG REACT_APP_BASE_URL=https://api.wynflex.com.ar
+ENV REACT_APP_BASE_URL=$REACT_APP_BASE_URL
+
+ENV CI=false
+# En maquinas de 4 GB sin swap, el build de CRA se queda sin memoria sin estas tres.
+ENV GENERATE_SOURCEMAP=false
+ENV DISABLE_ESLINT_PLUGIN=true
+ENV NODE_OPTIONS=--max-old-space-size=3072
+
+RUN npm run build
+
+FROM nginx:alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/build /usr/share/nginx/html

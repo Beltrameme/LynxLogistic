@@ -1,0 +1,18 @@
+# API de Wynflex/LynxPack. Contexto de build: la raiz del repo.
+#   docker build -f Dockerfile.api .
+# node:22 = la version que corre produccion (inventario 29-ago-2026).
+FROM node:22-alpine
+
+WORKDIR /app
+
+# Hora de Buenos Aires para el proceso: sin TZ, Node corre en UTC y las fechas
+# "de hoy" se corren 3 h. Node trae las zonas en su ICU (no hace falta tzdata).
+ENV TZ=America/Argentina/Buenos_Aires
+
+COPY server/package*.json ./
+RUN npm ci --omit=dev
+
+COPY server/ ./
+
+EXPOSE 5000
+CMD ["node", "index.js"]
