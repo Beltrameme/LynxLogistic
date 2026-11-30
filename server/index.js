@@ -1,7 +1,7 @@
 //imports
 const express = require("express");
 const cors = require("cors");
-const { pool, createDBlegacy, createDBcurrent, deleteDBcurrent, deleteDBlegacy, runMigration } = require("./config/database");
+const { pool, /*createDBlegacy, createDBcurrent, deleteDBcurrent, deleteDBlegacy,*/ runMigration } = require("./config/database");
 const dotenv = require("dotenv");
 const {router:Mercadolibre} = require("./utils/mercadolibre")
 const LegacyData = require("./legacy/data")
@@ -91,7 +91,6 @@ process.on('uncaughtException', (err) => {
   console.error('[uncaughtException]', err);
   appendToLog("uncaughtException", err);
 });
-
 //config app
 const app = express();
 const port = process.env.PORT || 3000;

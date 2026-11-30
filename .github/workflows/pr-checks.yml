@@ -1,0 +1,90 @@
+name: PR Checks
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  checks:
+    name: checks (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: web
+            dir: "."
+            scope: "src"
+            prefix: ""
+            jscpd: "src"
+            lock: "package-lock.json"
+            test: "npx react-scripts test --watchAll=false --changedSince=origin/${{ github.base_ref }} --passWithNoTests"
+          - name: server
+            dir: "server"
+            scope: "server"
+            prefix: "server/"
+            jscpd: "."
+            lock: "server/package-lock.json"
+            test: "npx jest --changedSince=origin/${{ github.base_ref }} --passWithNoTests"
+    defaults:
+      run: { working-directory: "${{ matrix.dir }}" }
+    env:
+      CI: true
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: ${{ matrix.lock }}
+      - run: npm ci
+      - name: Lint (archivos modificados)
+        run: |
+          FILES=$(git diff --name-only --diff-filter=d origin/${{ github.base_ref }}...HEAD -- ":/${{ matrix.scope }}" | grep -E '\.(js|jsx)$' || true)
+          if [ -z "$FILES" ]; then
+            echo "Sin archivos JS modificados en ${{ matrix.scope }}"
+            exit 0
+          fi
+          echo "Lint de:"
+          echo "$FILES"
+          echo "$FILES" | sed "s|^${{ matrix.prefix }}||" | xargs npx eslint --max-warnings 0
+      - name: Código duplicado
+        run: npx jscpd ${{ matrix.jscpd }} --threshold 15
+      - name: Tests de lo modificado
+        run: ${{ matrix.test }}
+  migrations:
+      runs-on: ubuntu-latest
+      env:
+        PGHOST: localhost
+        PGPORT: 5432
+        PGUSER: postgres
+        PGPASSWORD: test
+        PGDATABASE: postgres
+        HOST: localhost
+        POSTGRE_PORT: 5432
+        POSTGRE_USERNAME: postgres
+        POSTGRE_PASSWORD: test
+        POSTGRE_DB: postgres
+      services:
+        postgres:
+          image: postgres:10
+          env: { POSTGRES_PASSWORD: test }
+          ports: ['5432:5432']
+          options: >-
+            --health-cmd pg_isready --health-interval 5s --health-retries 10
+      steps:
+        - uses: actions/checkout@v4
+        - uses: actions/setup-node@v4
+          with: { node-version: 20, cache: npm, cache-dependency-path: server/package-lock.json }
+        - run: cd server && npm ci
+        - name: Cargar esquema base (solo estructura)
+          run: psql -v ON_ERROR_STOP=1 -f server/sql
+        - name: Migración dos veces (debe ser idempotente)
+          run: cd server && node scripts/run-migrations.js && node scripts/run-migrations.js
+
+  gate:
+    needs: [checks, migrations]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.checks.result }}" = "success" && test "${{ needs.migrations.result }}" = "success"
