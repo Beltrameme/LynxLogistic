@@ -1,0 +1,38 @@
+# .github/workflows/deploy-testing.yml
+name: Deploy Testing
+on:
+  push:
+    branches: [main]
+    workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: testing
+    env:
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: "**/package-lock.json" }
+      - name: Tests completos y build
+        run: |
+          (cd server && npm ci && npm test --if-present)
+          npm ci && npm run build
+      - name: SSH
+        run: |
+          mkdir -p ~/.ssh && echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+      - name: Registrar versión
+        run: echo "${{ github.sha }}" > server/DEPLOYED_SHA
+      - name: Subir API
+        run: |
+          SSH="ssh -i ~/.ssh/id -p ${{ secrets.SSH_PORT }}"
+          rsync -az --delete --exclude node_modules --exclude .env -e "$SSH" server/ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/LynxLogstic/server/
+          $SSH ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} 'cd ~/server && npm ci --omit=dev && pm2 reload all --update-env'
+      - name: Subir web
+        run: |
+          rsync -az --delete -e "ssh -i ~/.ssh/id -p ${{ secrets.SSH_PORT }}" dist/ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/LyngLogistic/src/
+      - name: Health check (la migración corre al arrancar)
+        run: |
+          ssh -i ~/.ssh/id -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "curl -fsS --retry 10 --retry-delay 3 --retry-connrefused ${{ vars.HEALTH_URL }}"

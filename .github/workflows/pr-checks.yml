@@ -1,0 +1,60 @@
+# .github/workflows/pr-checks.yml
+name: PR Checks
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: web,    dir: ".",      scope: "src",    prefix: "",        test: "npx vitest run --changed origin/${{ github.base_ref }} --passWithNoTests" }
+          - { name: server, dir: "server", scope: "server", prefix: "server/", test: "npx jest --changedSince=origin/${{ github.base_ref }} --passWithNoTests" }
+    defaults:
+      run: { working-directory: "${{ matrix.dir }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: "${{ matrix.dir }}/package-lock.json"
+      - run: npm ci
+      - name: Lint (archivos modificados)
+        run: |
+          (git diff --name-only --diff-filter=d origin/${{ github.base_ref }}...HEAD -- "${{ matrix.scope }}" | grep -E '\.(js|jsx)$' || true) \
+            | sed "s|^${{ matrix.prefix }}||" | xargs -r npx eslint --max-warnings 0
+      - name: Código duplicado
+        run: npx jscpd . --gitignore --threshold 10
+      - name: Tests de lo modificado
+        run: ${{ matrix.test }}
+
+  migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:10
+        env: { POSTGRES_PASSWORD: test }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: server/package-lock.json }
+      - run: cd server && npm ci
+      - name: Migración dos veces (debe ser idempotente)
+        run: cd server && node scripts/run-migrations.js && node scripts/run-migrations.js
+        env:
+          DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
+
+  gate:
+    needs: [checks, migrations]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.checks.result }}" = "success" && test "${{ needs.migrations.result }}" = "success"

@@ -1,0 +1,26 @@
+# .github/workflows/prepare-production.yml
+name: Prepare Production
+on:
+  workflow_dispatch:
+    inputs:
+      sha: { description: 'Commit a promover', required: true }
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.sha }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci && npm run build
+      - run: |
+          (cd server && zip -r ../server.zip . -x "node_modules/*" ".env")
+          (cd dist && zip -r ../web-dist.zip .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ inputs.sha }}
+          path: "*.zip"
+          retention-days: 30
