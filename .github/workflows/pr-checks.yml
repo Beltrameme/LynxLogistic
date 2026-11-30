@@ -47,8 +47,19 @@ jobs:
       - name: Tests de lo modificado
         run: ${{ matrix.test }}
 
-  migrations:
+migrations:
     runs-on: ubuntu-latest
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: test
+      PGDATABASE: postgres
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: test
+      DB_NAME: postgres
     services:
       postgres:
         image: postgres:10
@@ -63,8 +74,6 @@ jobs:
       - run: cd server && npm ci
       - name: Migración dos veces (debe ser idempotente)
         run: cd server && node scripts/run-migrations.js && node scripts/run-migrations.js
-        env:
-          DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
 
   gate:
     needs: [checks, migrations]
