@@ -221,6 +221,7 @@ app.use("/driver",verifyToken, DriverAvailability)
 // Sin verifyToken: la baja del push tiene que andar aunque la sesión haya vencido (ver pushTokens.js).
 app.use("/v2/push", PushTokens)
 app.use("/v2/stores",verifyToken, Stores)
+app.use("/v2/accounts",verifyToken, Accounts);
 app.use("/v2/auth", Auth);
 app.use("/v2/utils", Utils);
 app.use("/v2/tokens",verifyToken, Tokens);
