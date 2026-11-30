@@ -40,8 +40,14 @@ jobs:
       - run: npm ci
       - name: Lint (archivos modificados)
         run: |
-          (git diff --name-only --diff-filter=d origin/${{ github.base_ref }}...HEAD -- "${{ matrix.scope }}" | grep -E '\.(js|jsx)$' || true) \
-            | sed "s|^${{ matrix.prefix }}||" | xargs -r npx eslint --max-warnings 0
+          FILES=$(git diff --name-only --diff-filter=d origin/${{ github.base_ref }}...HEAD -- ":/${{ matrix.scope }}" | grep -E '\.(js|jsx)$' || true)
+          if [ -z "$FILES" ]; then
+            echo "Sin archivos JS modificados en ${{ matrix.scope }}"
+            exit 0
+          fi
+          echo "Lint de:"
+          echo "$FILES"
+          echo "$FILES" | sed "s|^${{ matrix.prefix }}||" | xargs npx eslint --max-warnings 0
       - name: Código duplicado
         run: npx jscpd ${{ matrix.jscpd }} --threshold 15
       - name: Tests de lo modificado
@@ -71,6 +77,8 @@ jobs:
         - uses: actions/setup-node@v4
           with: { node-version: 20, cache: npm, cache-dependency-path: server/package-lock.json }
         - run: cd server && npm ci
+        - name: Cargar esquema base (solo estructura)
+          run: psql -v ON_ERROR_STOP=1 -f server/sql
         - name: Migración dos veces (debe ser idempotente)
           run: cd server && node scripts/run-migrations.js && node scripts/run-migrations.js
 
