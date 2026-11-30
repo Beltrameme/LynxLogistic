@@ -46,38 +46,37 @@ jobs:
         run: npx jscpd ${{ matrix.jscpd }} --ignore --threshold 15
       - name: Tests de lo modificado
         run: ${{ matrix.test }}
+  migrations:
+      runs-on: ubuntu-latest
+      env:
+        PGHOST: localhost
+        PGPORT: 5432
+        PGUSER: postgres
+        PGPASSWORD: test
+        PGDATABASE: postgres
+        HOST: localhost
+        POSTGRE_PORT: 5432
+        POSTGRE_USERNAME: postgres
+        POSTGRE_PASSWORD: test
+        POSTGRE_DB: postgres
+      services:
+        postgres:
+          image: postgres:10
+          env: { POSTGRES_PASSWORD: test }
+          ports: ['5432:5432']
+          options: >-
+            --health-cmd pg_isready --health-interval 5s --health-retries 10
+      steps:
+        - uses: actions/checkout@v4
+        - uses: actions/setup-node@v4
+          with: { node-version: 20, cache: npm, cache-dependency-path: server/package-lock.json }
+        - run: cd server && npm ci
+        - name: Migración dos veces (debe ser idempotente)
+          run: cd server && node scripts/run-migrations.js && node scripts/run-migrations.js
 
-migrations:
-    runs-on: ubuntu-latest
-    env:
-      PGHOST: localhost
-      PGPORT: 5432
-      PGUSER: postgres
-      PGPASSWORD: test
-      PGDATABASE: postgres
-      HOST: localhost
-      POSTGRE_PORT: 5432
-      POSTGRE_USERNAME: postgres
-      POSTGRE_PASSWORD: test
-      POSTGRE_DB: postgres
-    services:
-      postgres:
-        image: postgres:10
-        env: { POSTGRES_PASSWORD: test }
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd pg_isready --health-interval 5s --health-retries 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm, cache-dependency-path: server/package-lock.json }
-      - run: cd server && npm ci
-      - name: Migración dos veces (debe ser idempotente)
-        run: cd server && node scripts/run-migrations.js && node scripts/run-migrations.js
-
-  gate:
-    needs: [checks, migrations]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - run: test "${{ needs.checks.result }}" = "success" && test "${{ needs.migrations.result }}" = "success"
+    gate:
+      needs: [checks, migrations]
+      if: always()
+      runs-on: ubuntu-latest
+      steps:
+        - run: test "${{ needs.checks.result }}" = "success" && test "${{ needs.migrations.result }}" = "success"
