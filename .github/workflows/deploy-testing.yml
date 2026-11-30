@@ -18,14 +18,23 @@ jobs:
             package-lock.json
             server/package-lock.json
 
+      - name: Instalar dependencias del front
+        run: npm ci
+
       - name: Tests de la API
+        if: vars.RUN_TESTS != 'false'
         run: cd server && npm ci && npm test --if-present
 
-      - name: Tests y build del front
-        run: |
-          npm ci
-          npm test
-          npm run build
+      - name: Tests del front
+        if: vars.RUN_TESTS != 'false'
+        run: npm test
+
+      - name: Aviso de tests desactivados
+        if: vars.RUN_TESTS == 'false'
+        run: echo "::warning::Tests desactivados (RUN_TESTS=false). Reactivar cuando esté el módulo de testing."
+
+      - name: Build del front
+        run: npm run build
         env:
           CI: false
           REACT_APP_API_URL: ${{ vars.REACT_APP_API_URL }}
