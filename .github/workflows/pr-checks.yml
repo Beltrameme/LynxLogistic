@@ -29,7 +29,7 @@ jobs:
           (git diff --name-only --diff-filter=d origin/${{ github.base_ref }}...HEAD -- "${{ matrix.scope }}" | grep -E '\.(js|jsx)$' || true) \
             | sed "s|^${{ matrix.prefix }}||" | xargs -r npx eslint --max-warnings 0
       - name: Código duplicado
-        run: npx jscpd . --gitignore --threshold 10
+        run: npx jscpd . --threshold 10
       - name: Tests de lo modificado
         run: ${{ matrix.test }}
 
