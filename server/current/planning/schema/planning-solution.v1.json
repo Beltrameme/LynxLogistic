@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lynx/planning-solution.v1.json",
+  "title": "PlanningSolution v1 — la respuesta de un motor (o lo que pasó de verdad)",
+  "description": "Una propuesta, nunca una orden. Cada envío del formulario aparece exactamente una vez: en un recorrido o en sin_asignar.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "fecha", "motor", "recorridos", "sin_asignar"],
+  "properties": {
+    "version": { "const": "1" },
+    "fecha": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "motor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nombre"],
+      "properties": {
+        "nombre": { "type": "string", "minLength": 1 },
+        "version": { "type": ["string", "null"] },
+        "matriz": { "enum": ["completa", "hibrida", null] },
+        "segundos": { "type": ["number", "null"], "minimum": 0 },
+        "semilla": { "type": ["integer", "null"] }
+      }
+    },
+    "recorridos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["chofer_id", "paradas"],
+        "properties": {
+          "chofer_id": { "type": "string", "minLength": 1 },
+          "salida": { "type": ["string", "null"], "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+          "paradas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["envio_id"],
+              "properties": {
+                "envio_id": { "type": "string", "minLength": 1 },
+                "llegada": { "type": ["string", "null"] },
+                "viaje_min": { "type": ["number", "null"], "minimum": 0 },
+                "km": { "type": ["number", "null"], "minimum": 0 },
+                "hecho": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["estado", "hora"],
+                  "properties": {
+                    "estado": { "enum": ["ENTREGADO", "NADIE", "REPROGRAMADO", "NO_ENTREGADO", "PENDIENTE", "OTRO"] },
+                    "hora": { "type": ["string", "null"] }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "sin_asignar": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["envio_id", "motivo"],
+        "properties": {
+          "envio_id": { "type": "string", "minLength": 1 },
+          "motivo": { "enum": ["SIN_COORDENADAS", "NO_LLEGA_AL_CORTE", "SIN_CAPACIDAD", "SIN_CHOFERES", "SIN_RUTA"] },
+          "alternativa": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}
