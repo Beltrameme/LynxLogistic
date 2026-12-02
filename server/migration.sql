@@ -1063,3 +1063,44 @@ CREATE TABLE IF NOT EXISTS public.account_external_token_audit (
 );
 CREATE INDEX IF NOT EXISTS idx_account_external_token_audit_account
   ON public.account_external_token_audit (account_id, created_at);
+
+
+-- API externa: fechas de retiro y de salida a reparto de los envíos que se
+-- operan por LightData (vínculo en native_lightdata_links). Hasta ahora la
+-- copia de estado solo cargaba completed_at, y la API devolvía pickup_at y
+-- assigned_at en null aun con el envío entregado. Desde este cambio las
+-- carga nativeTwin.js; esto completa los envíos anteriores. Solo llena lo
+-- que está vacío: se puede volver a correr.
+--   pickup_at   = fecha de colecta de LightData; si no es una fecha válida,
+--                 el momento en que Lynx copió «colectado».
+--   assigned_at = primer «En camino» de LightData; si no lo informó, el
+--                 momento en que Lynx copió «en reparto».
+DO $$
+BEGIN
+  UPDATE public.delivery_status ds
+     SET pickup_at = COALESCE(
+           CASE WHEN e.fecha_colecta ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:?[0-9]{2})$'
+                THEN btrim(e.fecha_colecta)::timestamptz END,
+           (SELECT min(ev.at) FROM public.delivery_ops_events ev
+             WHERE ev.delivery_id = ds.delivery_id AND ev.to_status = 'COLLECTED'))
+    FROM public.native_lightdata_links l
+    LEFT JOIN legacy.envios e ON e.lightdata_id = l.lightdata_id
+   WHERE l.delivery_id = ds.delivery_id AND l.unlinked_at IS NULL
+     AND ds.pickup_at IS NULL
+     AND ds.ops_status IN ('COLLECTED', 'OUT_FOR_DELIVERY', 'NOT_DELIVERED', 'DELIVERED');
+
+  UPDATE public.delivery_status ds
+     SET assigned_at = COALESCE(
+           (SELECT btrim(h.fecha_estado)::timestamptz FROM legacy.envios_estado_historial h
+             WHERE h.lightdata_id = l.lightdata_id AND lower(btrim(h.estado)) = 'en camino'
+               AND h.fecha_estado ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:?[0-9]{2})$'
+             ORDER BY h.id ASC LIMIT 1),
+           (SELECT min(ev.at) FROM public.delivery_ops_events ev
+             WHERE ev.delivery_id = ds.delivery_id AND ev.to_status = 'OUT_FOR_DELIVERY'))
+    FROM public.native_lightdata_links l
+   WHERE l.delivery_id = ds.delivery_id AND l.unlinked_at IS NULL
+     AND ds.assigned_at IS NULL
+     AND ds.ops_status IN ('OUT_FOR_DELIVERY', 'NOT_DELIVERED', 'DELIVERED');
+EXCEPTION WHEN OTHERS THEN
+  RAISE WARNING 'Fechas de envíos por LightData sin completar: %', SQLERRM;
+END $$;

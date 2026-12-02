@@ -296,3 +296,67 @@ test("9c/ el token público en sí mismo no sirve como Bearer para regenerar (ru
   const { status } = await regenerate(deliveryId, publicToken); // no es un JWT -- jwt.verify debe rechazarlo
   assert.equal(status, 401);
 });
+
+// =========================================================================
+// 10. Seguimiento dentro de la API oficial (pedido de Perfectto, dic-2026):
+//     GET /deliveries/:id trae el recorrido con horarios y el nombre de pila
+//     del chofer; el listado trae el chofer pero no el recorrido.
+// =========================================================================
+
+async function fetchExterno(pathname, token) {
+  const res = await fetch(`${baseUrl}/v2/store/external${pathname}`, { headers: { Authorization: `Bearer ${token}` } });
+  return { status: res.status, json: await res.json().catch(() => null) };
+}
+
+test("10/ GET /deliveries/:id: timeline con los mismos pasos que el tracking público y driver_name solo con el nombre de pila", async (t) => {
+  if (!dbAvailable) return t.skip("DB no disponible");
+  const { storeId, token } = await crearStoreConToken();
+  const deliveryId = await crearDeliverySimple(storeId);
+  const u = `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
+  const user = await pool.query(
+    `INSERT INTO public.users (username, first_name, last_name, email, password, rol) VALUES ($1, 'MARIANO', 'Apellidosecreto', $2, 'x', 'DRIVER') RETURNING id`,
+    [`f73chofer${u}`, `f73chofer${u}@example.com`]
+  );
+  const driver = await pool.query(`INSERT INTO public.driver_data (user_id) VALUES ($1) RETURNING id`, [user.rows[0].id]);
+  t.after(async () => {
+    await pool.query(`UPDATE public.deliveries SET driver_id = NULL WHERE id = $1`, [deliveryId]);
+    await pool.query(`DELETE FROM public.users WHERE id = $1`, [user.rows[0].id]);
+  });
+  await pool.query(`UPDATE public.deliveries SET driver_id = $2 WHERE id = $1`, [deliveryId, driver.rows[0].id]);
+
+  // Sin historial y sin salir a reparto: solo el estado actual, sin chofer.
+  let r = await fetchExterno(`/deliveries/${deliveryId}`, token);
+  assert.equal(r.status, 200);
+  assert.equal(r.json.delivery.driver_name, null, "antes de salir a reparto no se informa el chofer");
+  assert.equal(r.json.delivery.timeline.length, 1);
+  assert.equal(r.json.delivery.timeline[0].public_status, r.json.delivery.public_status);
+  assert.equal(r.json.delivery.timeline[0].event_type, null);
+
+  await setDeliveryStatus(deliveryId, { ops_status: "OUT_FOR_DELIVERY", label_printed_at: new Date() });
+  await pool.query(
+    `INSERT INTO public.webhook_events (delivery_id, event_type, public_status, previous_public_status, payload, occurred_at)
+     VALUES ($1, 'delivery.created', 'READY_TO_PRINT', NULL, '{}', '2026-12-01T15:21:08.402Z'),
+            ($1, 'delivery.status_changed', 'OUT_FOR_DELIVERY', 'READY_TO_PRINT', '{}', '2026-12-01T20:28:52.632Z')`,
+    [deliveryId]
+  );
+
+  r = await fetchExterno(`/deliveries/${deliveryId}`, token);
+  assert.equal(r.status, 200);
+  assert.equal(r.json.delivery.driver_name, "Mariano");
+  assert.ok(!JSON.stringify(r.json).includes("Apellidosecreto"), "nunca el apellido del chofer");
+  assert.deepEqual(r.json.delivery.timeline, [
+    { public_status: "READY_TO_PRINT", event_type: "delivery.created", occurred_at: "2026-12-01T15:21:08.402Z" },
+    { public_status: "OUT_FOR_DELIVERY", event_type: "delivery.status_changed", occurred_at: "2026-12-01T20:28:52.632Z" },
+  ]);
+
+  const publico = await fetchPublic(await ensureTrackingToken(pool, deliveryId));
+  assert.deepEqual(publico.json.tracking.timeline, r.json.delivery.timeline, "mismo recorrido que la página de seguimiento");
+  assert.ok(!("driver_name" in publico.json.tracking), "el tracking público no suma el chofer");
+
+  const lista = await fetchExterno(`/deliveries`, token);
+  assert.equal(lista.status, 200);
+  const enLista = lista.json.deliveries.find((d) => Number(d.id) === Number(deliveryId));
+  assert.equal(enLista.driver_name, "Mariano", "el listado trae el mismo chofer");
+  assert.ok(!("timeline" in enLista), "el recorrido solo va en el detalle");
+  assert.ok(!JSON.stringify(lista.json).includes("Apellidosecreto"));
+});

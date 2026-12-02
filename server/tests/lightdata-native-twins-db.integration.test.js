@@ -31,7 +31,7 @@ async function tx(fn) {
     await client.query("BEGIN");
     await fn(client);
   } finally {
-    try { await client.query("ROLLBACK"); } catch {}
+    try { await client.query("ROLLBACK"); } catch { /* conexión rota */ }
     client.release();
   }
 }
@@ -265,5 +265,143 @@ test("un pedido cerrado a mano del mismo cliente impide vincular su gemelo al pe
     const r = await tw.linkPass(poolOver(db), { log: quiet });
     assert.ok(r.ambiguous >= 1, JSON.stringify(r));
     assert.equal(await vinculo(db, abierto), undefined);
+  })
+);
+
+/* ---------- fechas y chofer para la API externa ---------- */
+
+const trace = require("../current/delivery/deliveryTrace");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const fechas = async (db, id) => {
+  const r = (await db.query(
+    `SELECT (pickup_at AT TIME ZONE current_setting('TimeZone'))::timestamptz AS pickup,
+            (assigned_at AT TIME ZONE current_setting('TimeZone'))::timestamptz AS assigned,
+            (completed_at AT TIME ZONE current_setting('TimeZone'))::timestamptz AS completed
+       FROM public.delivery_status WHERE delivery_id = $1`, [id])).rows[0];
+  const iso = (v) => (v ? new Date(v).toISOString() : null);
+  return { pickup: iso(r.pickup), assigned: iso(r.assigned), completed: iso(r.completed) };
+};
+
+const historial = (db, lightdataId, estado, fechaEstado) => db.query(
+  `INSERT INTO legacy.envios_estado_historial (lightdata_id, estado, origen, fecha_estado, source) VALUES ($1::bigint, $2, 'Directo', $3, 'poller')`,
+  [lightdataId, estado, fechaEstado]
+);
+
+const choferTrace = async (db, id) => trace.driverName((await db.query(
+  `SELECT ds.ops_status, ${trace.TRACE_DRIVER_COLUMNS}
+     FROM public.deliveries d
+     LEFT JOIN public.delivery_status ds ON ds.delivery_id = d.id
+     ${trace.TRACE_DRIVER_JOIN}
+    WHERE d.id = $1`, [id])).rows[0]);
+
+async function chofer(db, { firstName, lastName = "Medina", lightdataUsername = null }) {
+  const u = uniq();
+  const { rows } = await db.query(
+    `INSERT INTO public.users (username, first_name, last_name, email, password, rol) VALUES ($1, $2, $3, $4, 'x', 'DRIVER') RETURNING id`,
+    [`trace${u}`, firstName, lastName, `trace${u}@example.com`]
+  );
+  const d = await db.query(`INSERT INTO public.driver_data (user_id, lightdata_username) VALUES ($1, $2) RETURNING id::int AS id`, [rows[0].id, lightdataUsername]);
+  return d.rows[0].id;
+}
+
+test("copia las fechas de LightData: retiro, salida a reparto (primer «En camino») y entrega", { skip }, () =>
+  tx(async (db) => {
+    const store = await tienda(db);
+    const phone = tel();
+    const n = await nativo(db, store, { phone });
+    const g = await gemelo(db, store, { phone, fechaEstado: "2026-11-27T13:10:00.000Z" });
+    // El «En camino» de las 13:10 ya lo dejó en el historial el trigger de
+    // legacy.envios al insertar el gemelo; después hubo una visita fallida.
+    await historial(db, g.did, "Retirado", "2026-11-26T17:34:27.000Z");
+    await db.query(`UPDATE legacy.envios SET estado = 'Nadie', fecha_estado = '2026-11-27T16:00:00.000Z' WHERE lightdata_id = $1::bigint`, [g.did]);
+    await tw.linkPass(poolOver(db), { log: quiet });
+    await tw.mirrorPass(poolOver(db), { log: quiet });
+    assert.deepEqual(await fechas(db, n), { pickup: "2026-11-26T17:34:27.000Z", assigned: "2026-11-27T13:10:00.000Z", completed: null });
+
+    await db.query(`UPDATE legacy.envios SET estado = 'Entregado', fecha_estado = '2026-11-27T20:58:32.000Z' WHERE lightdata_id = $1::bigint`, [g.did]);
+    await tw.mirrorPass(poolOver(db), { log: quiet });
+    assert.deepEqual(await fechas(db, n),
+      { pickup: "2026-11-26T17:34:27.000Z", assigned: "2026-11-27T13:10:00.000Z", completed: "2026-11-27T20:58:32.000Z" });
+  })
+);
+
+test("entregado de una sola pasada y sin «En camino»: la salida a reparto no queda después de la entrega", { skip }, () =>
+  tx(async (db) => {
+    const store = await tienda(db);
+    const phone = tel();
+    const n = await nativo(db, store, { phone });
+    await gemelo(db, store, { phone, estado: "Entregado", fechaEstado: "2026-11-27T20:58:32.000Z" });
+    await tw.linkPass(poolOver(db), { log: quiet });
+    await tw.mirrorPass(poolOver(db), { log: quiet });
+    assert.equal((await estadoDe(db, n)).ops_status, "DELIVERED");
+    assert.deepEqual(await fechas(db, n),
+      { pickup: "2026-11-26T17:34:27.000Z", assigned: "2026-11-27T20:58:32.000Z", completed: "2026-11-27T20:58:32.000Z" });
+  })
+);
+
+test("la migración completa las fechas de los envíos ya copiados, sin pisar las cargadas", { skip }, () =>
+  tx(async (db) => {
+    const sql = fs.readFileSync(path.join(__dirname, "../migration"), "utf8");
+    const desde = sql.indexOf("DO $$", sql.indexOf("-- API externa: fechas de retiro y de salida a reparto"));
+    const bloque = sql.slice(desde, sql.indexOf("END $$;", desde) + "END $$;".length);
+    assert.ok(desde > 0 && bloque.includes("pickup_at"), "el bloque está en server/migration");
+
+    const store = await tienda(db);
+    const [p1, p2] = [tel(), tel()];
+    const conHistorial = await nativo(db, store, { phone: p1 });
+    const g1 = await gemelo(db, store, { phone: p1, estado: "Entregado", fechaEstado: "2026-11-27T20:58:32.000Z" });
+    await historial(db, g1.did, "En camino", "2026-11-27T13:10:00.000Z");
+    const sinHistorial = await nativo(db, store, { phone: p2, nombre: "Luis Gómez", cp: "1406" });
+    await gemelo(db, store, { phone: p2, nombre: "Luis Gómez", cp: "1406", estado: "Entregado", fechaEstado: "2026-11-27T21:00:00.000Z" });
+    await tw.linkPass(poolOver(db), { log: quiet });
+    await tw.mirrorPass(poolOver(db), { log: quiet });
+    // Como quedaron los envíos copiados antes de este cambio.
+    await db.query(`UPDATE public.delivery_status SET pickup_at = NULL, assigned_at = NULL WHERE delivery_id = ANY($1::int[])`, [[conHistorial, sinHistorial]]);
+    await db.query(`UPDATE public.delivery_ops_events SET at = '2026-11-27 18:05:00' WHERE delivery_id = $1 AND to_status = 'OUT_FOR_DELIVERY'`, [sinHistorial]);
+
+    await db.query(bloque);
+    const a = await fechas(db, conHistorial);
+    assert.equal(a.pickup, "2026-11-26T17:34:27.000Z");
+    assert.equal(a.assigned, "2026-11-27T13:10:00.000Z", "el primer «En camino» de LightData");
+    assert.equal(a.completed, "2026-11-27T20:58:32.000Z", "no toca la entrega");
+    const b = (await db.query(`SELECT assigned_at::text AS a FROM public.delivery_status WHERE delivery_id = $1`, [sinHistorial])).rows[0];
+    assert.equal(b.a, "2026-11-27 18:05:00", "sin «En camino»: el momento en que Lynx copió «en reparto»");
+
+    await db.query(`UPDATE public.delivery_status SET pickup_at = '2026-01-01 10:00:00' WHERE delivery_id = $1`, [conHistorial]);
+    await db.query(bloque);
+    assert.equal((await db.query(`SELECT pickup_at::text AS p FROM public.delivery_status WHERE delivery_id = $1`, [conHistorial])).rows[0].p,
+      "2026-01-01 10:00:00", "otra corrida no pisa lo cargado");
+  })
+);
+
+test("chofer para la API: el cadete de LightData se resuelve al chofer de Lynx (usuario principal o alias) y sale solo el nombre de pila", { skip }, () =>
+  tx(async (db) => {
+    const store = await tienda(db);
+    const phone = tel();
+    const n = await nativo(db, store, { phone });
+    const g = await gemelo(db, store, { phone });
+    const usuario = `sebastianmedina${uniq()}`;
+    await chofer(db, { firstName: "SEBASTIAN", lightdataUsername: usuario });
+    await db.query(`UPDATE legacy.envios SET cadete = $2 WHERE lightdata_id = $1::bigint`, [g.did, ` ${usuario.toUpperCase()} `]);
+    await tw.linkPass(poolOver(db), { log: quiet });
+    assert.equal(await choferTrace(db, n), null, "todavía no salió a reparto");
+
+    await tw.mirrorPass(poolOver(db), { log: quiet });
+    assert.equal(await choferTrace(db, n), "Sebastian");
+
+    const alias = `jsanchez${uniq()}`;
+    const otro = await chofer(db, { firstName: "juan carlos", lastName: "Sánchez" });
+    await db.query(`INSERT INTO public.driver_legacy_alias (driver_id, lightdata_username) VALUES ($1, $2)`, [otro, alias]);
+    await db.query(`UPDATE legacy.envios SET cadete = $2 WHERE lightdata_id = $1::bigint`, [g.did, alias]);
+    assert.equal(await choferTrace(db, n), "Juan", "por alias");
+
+    await db.query(`UPDATE legacy.envios SET cadete = $2 WHERE lightdata_id = $1::bigint`, [g.did, `sinchofer${uniq()}`]);
+    assert.equal(await choferTrace(db, n), null, "un usuario de LightData sin chofer de Lynx no se muestra");
+
+    await db.query(`UPDATE legacy.envios SET cadete = $2 WHERE lightdata_id = $1::bigint`, [g.did, usuario]);
+    await tw.unlink(db, n, { by: "prueba", reason: "prueba" });
+    assert.equal(await choferTrace(db, n), null, "desvinculado: deja de informar el chofer de LightData");
   })
 );
