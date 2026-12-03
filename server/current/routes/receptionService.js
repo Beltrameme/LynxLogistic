@@ -590,10 +590,12 @@ async function colectasParaRecepcion(db, fecha) {
 }
 
 // «Recepcionar» sin colecta (decisión del 3-dic-2026): si el paquete todavía
-// no llegó a planta, es de una tienda con una colecta de HOY cuya recepción
-// sigue abierta y nada lo va a sumar solo (no está atribuido y el chofer no lo
-// escaneó al retirarlo), el escáner frena y ofrece esa colecta. Devuelve las
-// colectas a ofrecer, o [] si no hay que frenar. No escribe nada.
+// no llegó a ningún depósito (ni a un dropoff), es de una tienda con una
+// colecta de HOY cuya recepción sigue abierta y nada lo va a sumar solo (no
+// está atribuido y el chofer no lo escaneó al retirarlo), el escáner frena y
+// ofrece esa colecta. Las paradas que el chofer marcó «sin carga» (SKIPPED)
+// no cuentan. Devuelve las colectas a ofrecer (una por colecta), o [] si no
+// hay que frenar. No escribe nada.
 // warehouseId: el depósito del picker (solo colectas que van ahí o sin destino).
 // fecha: AAAA-MM-DD; por defecto, hoy en Buenos Aires.
 const ANTES_DE_PLANTA = ["ENTERED", "COLLECTED"];
@@ -607,6 +609,8 @@ async function colectasPendientesParaEscaneo(db, { deliveryId, warehouseId = nul
   const ops = st.rows[0].ops_status ?? null;
   if (ops !== null && !ANTES_DE_PLANTA.includes(ops)) return [];
   if (await liveItem(db, deliveryId)) return [];
+  // Ya entró a algún depósito o dropoff (después pudo volver a COLLECTED).
+  if (await hasArrivalEvidence(db, deliveryId)) return [];
   const escaneado = await db.query(
     `SELECT 1 FROM public.route_stop_deliveries rsd
        JOIN public.route_stops rs ON rs.id = rsd.route_stop_id AND rs.type = 'PICKUP'
@@ -617,18 +621,19 @@ async function colectasPendientesParaEscaneo(db, { deliveryId, warehouseId = nul
   );
   if (escaneado.rows.length) return [];
   const { rows } = await db.query(
-    `SELECT r.id::int AS route_id, p.route_stop_id::int AS route_stop_id,
-            COALESCE(t.name, NULLIF(r.notes, ''), 'Eventual #' || r.id) AS name, sd.nombre_fantasia AS store_name
+    `SELECT r.id::int AS route_id, MIN(p.route_stop_id)::int AS route_stop_id,
+            COALESCE(MIN(t.name), NULLIF(MIN(r.notes), ''), 'Eventual #' || r.id) AS name, MIN(sd.nombre_fantasia) AS store_name
        FROM public.deliveries d
        JOIN public.route_stop_pickups p ON p.store_id = d.store_id AND p.warehouse_id IS NULL AND p.reception_status = 'PENDIENTE'
-       JOIN public.route_stops rs ON rs.id = p.route_stop_id
+       JOIN public.route_stops rs ON rs.id = p.route_stop_id AND rs.status <> 'SKIPPED'
        JOIN public.routes r ON r.id = rs.route_id AND r.type = 'PICKUP' AND r.status <> 'CANCELLED'
        LEFT JOIN public.route_templates t ON t.id = r.template_id
        LEFT JOIN public.store_data sd ON sd.id = p.store_id
       WHERE d.id = $1
         AND r.scheduled_date = COALESCE($3::date, (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date)
         AND ($2::int IS NULL OR r.warehouse_id IS NULL OR r.warehouse_id = $2::int)
-      ORDER BY r.departure_time NULLS LAST, r.id`,
+      GROUP BY r.id
+      ORDER BY MIN(r.departure_time) NULLS LAST, r.id`,
     [deliveryId, warehouseId, fecha]
   );
   return rows;

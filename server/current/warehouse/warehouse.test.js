@@ -105,7 +105,7 @@ describe("POST /lookup", () => {
   });
 });
 
-describe("POST /receive sin colecta: freno si el paquete es de una colecta de hoy", () => {
+describe("POST /receive sin colecta con avisar_colecta: freno si el paquete es de una colecta de hoy", () => {
   const COLECTA = { route_id: 12592, route_stop_id: 5, name: "CENTRO TARDE", store_name: "Tienda Uno" };
   const recibir = (body) =>
     fetch(`${base}/receive`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -126,11 +126,11 @@ describe("POST /receive sin colecta: freno si el paquete es de una colecta de ho
 
   test("frena (409) y ofrece la colecta, sin recibir", async () => {
     pendientes.mockResolvedValue([COLECTA]);
-    const res = await recibir({ qr: "{\"id\":45000000001}" });
+    const res = await recibir({ qr: "{\"id\":45000000001}", avisar_colecta: true });
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({
       ok: false, code: "COLECTA_PENDIENTE", delivery_id: 811916, colectas: [COLECTA],
-      error: "Este paquete es de la colecta CENTRO TARDE: recibilo con «Recepcionar colecta».",
+      error: "Este paquete es de la colecta CENTRO TARDE: recibilo en esa colecta para que se cuente.",
     });
     expect(pendientes).toHaveBeenCalledWith(pool, { deliveryId: 811916, warehouseId: 1 });
     expect(receive).not.toHaveBeenCalled();
@@ -138,27 +138,27 @@ describe("POST /receive sin colecta: freno si el paquete es de una colecta de ho
 
   test("con dos colectas, el texto nombra la tienda", async () => {
     pendientes.mockResolvedValue([COLECTA, { ...COLECTA, route_id: 12600, name: "CENTRO MAÑANA" }]);
-    const body = await (await recibir({ qr: "x" })).json();
-    expect(body.error).toBe("Este paquete es de una colecta de hoy de Tienda Uno: recibilo con «Recepcionar colecta».");
+    const body = await (await recibir({ qr: "x", avisar_colecta: true })).json();
+    expect(body.error).toBe("Este paquete es de una colecta de hoy de Tienda Uno: recibilo en su colecta para que se cuente.");
     expect(body.colectas).toHaveLength(2);
   });
 
   test("sin colecta pendiente recibe como siempre", async () => {
-    const res = await recibir({ qr: "x" });
+    const res = await recibir({ qr: "x", avisar_colecta: true });
     expect(res.status).toBe(200);
     expect(receive).toHaveBeenCalled();
   });
 
-  test("«Recibir igual, sin colecta» (sin_colecta: true) no controla y recibe", async () => {
+  test("sin avisar_colecta (el panel, las apps viejas, «Recibir igual») no controla y recibe", async () => {
     pendientes.mockResolvedValue([COLECTA]);
-    const res = await recibir({ qr: "x", sin_colecta: true });
+    const res = await recibir({ qr: "x" });
     expect(res.status).toBe(200);
     expect(pendientes).not.toHaveBeenCalled();
     expect(receive).toHaveBeenCalled();
   });
 
   test("con colecta elegida no controla", async () => {
-    const res = await recibir({ qr: "x", colecta_route_id: 12592 });
+    const res = await recibir({ qr: "x", colecta_route_id: 12592, avisar_colecta: true });
     expect(res.status).toBe(200);
     expect(pendientes).not.toHaveBeenCalled();
   });
@@ -166,7 +166,7 @@ describe("POST /receive sin colecta: freno si el paquete es de una colecta de ho
   test("si el control falla, la recepción sigue", async () => {
     pendientes.mockRejectedValue(new Error("se cayó la base"));
     const err = j.spyOn(console, "error").mockImplementation(() => {});
-    const res = await recibir({ qr: "x" });
+    const res = await recibir({ qr: "x", avisar_colecta: true });
     expect(res.status).toBe(200);
     expect(receive).toHaveBeenCalled();
     err.mockRestore();

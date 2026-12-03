@@ -39,7 +39,7 @@ function buildWarnings({ delivery, point, expected, byPostalCode, current, wareh
   } else if (otherWarehouse) {
     list.push(warning("OTHER_WAREHOUSE", `Figura en ${current.code}, una estantería de otro depósito.`));
   } else if (current !== null && current.id !== expected.id) {
-    list.push(warning("MISPLACED", `Está en ${current.code} y le toca ${expected.code}: se corrige con «Mover de estantería».`));
+    list.push(warning("MISPLACED", `Está en ${current.code} y le toca ${expected.code}: hay que moverlo.`));
   } else if (current === null) {
     list.push(warning("NOT_SHELVED", "Llegó a planta pero no está en ninguna estantería.", "info"));
   }

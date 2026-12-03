@@ -47,6 +47,23 @@ describe("checkAddress", () => {
     expect(out.warnings[0].text).not.toMatch(/LOG-/);
   });
 
+  test("para una tienda (includeZones: false) no calcula ni avisa el cruce de zonas", async () => {
+    shelves.shelfForDelivery.mockResolvedValue({ ...AURA, matched_by: "polygon" });
+    const out = await checkAddress({}, INPUT, { search: search([cand()]), includeZones: false });
+    expect(codes(out)).toEqual([]);
+    expect(shelves.shelfForDelivery).not.toHaveBeenCalled();
+    expect(shelves.defaultWarehouseId).not.toHaveBeenCalled();
+  });
+
+  test("si falla el cálculo de zonas, quedan los otros avisos", async () => {
+    shelves.shelfForPostalCode.mockRejectedValue(new Error("El depósito 1 no tiene «Sin clasificar»"));
+    const err = j.spyOn(console, "error").mockImplementation(() => {});
+    const out = await checkAddress({}, INPUT, { search: search([cand({ postalCode: "1625", confidence: { level: "medium", reasons: ["postal code mismatch"] } })]) });
+    expect(out).toMatchObject({ checked: true });
+    expect(codes(out)).toEqual(["CP_MISMATCH"]);
+    err.mockRestore();
+  });
+
   test("la zona por CP es «Sin clasificar»: no hay cruce que avisar", async () => {
     shelves.shelfForDelivery.mockResolvedValue({ ...AURA, matched_by: "polygon" });
     shelves.shelfForPostalCode.mockResolvedValue({ id: 1, code: "SIN-CLAS", unclassified: true });

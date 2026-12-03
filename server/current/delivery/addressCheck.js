@@ -4,10 +4,14 @@
 //   - no aparece en el mapa, o aparece con poca precisión;
 //   - el código postal que da el mapa no es el cargado;
 //   - cae fuera de la Argentina;
-//   - por la ubicación iría a una estantería y por el código postal a otra
-//     (el polígono manda, así que el paquete iría a la equivocada).
+//   - por la ubicación iría a una zona y por el código postal a otra. El alta
+//     manual no guarda coordenadas: el envío se ubica por CP hasta que alguien
+//     lo geolocaliza, y ahí manda el polígono. El cruce anticipa ese cambio.
 // Solo avisa: no bloquea, no guarda las coordenadas y no escribe nada. Los
-// textos no nombran estanterías: también lo ve el Seller.
+// textos no nombran estanterías, y el cruce de zonas solo se calcula para el
+// personal interno (includeZones): a una tienda le revelaría los límites.
+// Las zonas se miden contra el depósito por defecto, el mismo que usa
+// «Consultar» cuando el usuario no tiene uno asignado.
 
 const geocode = require("./geocoding/geocodeService");
 const { pickBestCandidate } = require("./geocoding/batchGeocodeService");
@@ -21,7 +25,7 @@ const warning = (code, text) => ({ code, text });
 // input: { direccion, codigo_postal, localidad, provincia }.
 // Devuelve { checked, warnings }. checked=false: no se pudo buscar (faltan
 // datos o el buscador falló); el alta sigue como siempre.
-async function checkAddress(db, input = {}, { search = geocode.searchAddress } = {}) {
+async function checkAddress(db, input = {}, { search = geocode.searchAddress, includeZones = true } = {}) {
   const postalCodeNorm = geo.normalizePostalCode(input.codigo_postal);
   let candidates;
   try {
@@ -50,13 +54,18 @@ async function checkAddress(db, input = {}, { search = geocode.searchAddress } =
     warnings.push(warning("LOW_CONFIDENCE", "No encontramos esa dirección con precisión: revisá calle, altura y localidad."));
   }
 
-  // Cruce de estanterías, con la misma regla de la recepción.
-  if (point && postalCodeNorm) {
-    const warehouseId = await shelves.defaultWarehouseId(db);
-    const byLocation = await shelves.shelfForDelivery(db, warehouseId, { postalCodeNorm, lat: best.latitude, lng: best.longitude });
-    const byPostalCode = await shelves.shelfForPostalCode(db, warehouseId, postalCodeNorm);
-    if (byLocation.matched_by === "polygon" && !byPostalCode.unclassified && byLocation.id !== byPostalCode.id) {
-      warnings.push(warning("ZONE_MISMATCH", "La ubicación de la dirección y el código postal corresponden a zonas distintas: revisá los dos antes de crear el envío."));
+  // Cruce de zonas, con la misma regla de la recepción. Si falla (por ejemplo,
+  // un depósito sin «Sin clasificar»), se pierde solo este aviso, no los otros.
+  if (includeZones && point && postalCodeNorm) {
+    try {
+      const warehouseId = await shelves.defaultWarehouseId(db);
+      const byLocation = await shelves.shelfForDelivery(db, warehouseId, { postalCodeNorm, lat: best.latitude, lng: best.longitude });
+      const byPostalCode = await shelves.shelfForPostalCode(db, warehouseId, postalCodeNorm);
+      if (byLocation.matched_by === "polygon" && !byPostalCode.unclassified && byLocation.id !== byPostalCode.id) {
+        warnings.push(warning("ZONE_MISMATCH", "La ubicación de la dirección y el código postal corresponden a zonas distintas: revisá los dos antes de crear el envío."));
+      }
+    } catch (err) {
+      console.error("⚠️ addressCheck: no se pudo comparar zonas", err.message);
     }
   }
   return { checked: true, warnings };

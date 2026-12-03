@@ -108,7 +108,7 @@ describe("lookupDelivery", () => {
     regla({ toca: CBM, matchedBy: "polygon", porCp: CBM });
     const r = await lookupDelivery(db, { deliveryId: 811916, warehouseId: WH });
     expect(codigos(r)).toEqual(["MISPLACED"]);
-    expect(r.warnings[0].text).toBe("Está en LOG-AURA y le toca LOG-CBM: se corrige con «Mover de estantería».");
+    expect(r.warnings[0].text).toBe("Está en LOG-AURA y le toca LOG-CBM: hay que moverlo.");
   });
 
   test("estantería de otro depósito: no lo compara, avisa", async () => {

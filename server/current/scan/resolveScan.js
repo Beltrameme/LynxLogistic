@@ -164,7 +164,10 @@ async function resolveScan(pool, raw, opts = {}) {
     deliveryId = await refs.findDeliveryByRefs(pool, [{ provider: p.name, externalId: c.parsed.externalId }]);
     via = p.name;
     if (!deliveryId) {
-      if (!allowImport || !p.enabled()) {
+      // Sin importar (Consultar): que no esté es «no está en Lynx», no que la
+      // lectura de ese proveedor esté apagada.
+      if (!allowImport) throw new ScanError(`Esta etiqueta de ${p.label ?? p.name} no está en Lynx`, 404, "NOT_FOUND");
+      if (!p.enabled()) {
         throw new ScanError(p.disabledMessage ?? `La lectura de etiquetas de ${p.name} no está activada`, 409, "PROVIDER_DISABLED");
       }
       deliveryId = (await p.importForScan(pool, c.parsed)).deliveryId;

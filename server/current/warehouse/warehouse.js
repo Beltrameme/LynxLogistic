@@ -409,17 +409,19 @@ router.post("/receive", pickerReceive, async (req, res) => {
     if (scan.sendScanError(res, err)) return;
     return fail(res, err);
   }
-  // «Recepcionar» sin colecta: si el paquete es de una colecta de hoy y nada
-  // lo va a sumar solo, se frena y se ofrecen esas colectas (409
-  // COLECTA_PENDIENTE). sin_colecta:true = el picker confirmó «Recibir igual,
-  // sin colecta». Si el control falla, la recepción sigue como siempre.
-  if (!colectaRouteId && b.sin_colecta !== true) {
+  // «Recepcionar» sin colecta, A PEDIDO del cliente (avisar_colecta: true, lo
+  // manda la app del picker desde el 3-dic-2026): si el paquete es de una
+  // colecta de hoy y nada lo va a sumar solo, se frena y se ofrecen esas
+  // colectas (409 COLECTA_PENDIENTE). Quien no lo pide (el panel, las apps
+  // viejas) recibe como siempre; el «Recibir igual» de la app es reenviar sin
+  // pedirlo. Si el control falla, la recepción sigue como siempre.
+  if (!colectaRouteId && b.avisar_colecta === true) {
     try {
       const colectas = await recep.colectasPendientesParaEscaneo(pool, { deliveryId: found.deliveryId, warehouseId: req.pickerWarehouseId ?? null });
       if (colectas.length) {
         const error = colectas.length === 1
-          ? `Este paquete es de la colecta ${colectas[0].name}: recibilo con «Recepcionar colecta».`
-          : `Este paquete es de una colecta de hoy${colectas[0].store_name ? ` de ${colectas[0].store_name}` : ""}: recibilo con «Recepcionar colecta».`;
+          ? `Este paquete es de la colecta ${colectas[0].name}: recibilo en esa colecta para que se cuente.`
+          : `Este paquete es de una colecta de hoy${colectas[0].store_name ? ` de ${colectas[0].store_name}` : ""}: recibilo en su colecta para que se cuente.`;
         return res.status(409).json({ ok: false, code: "COLECTA_PENDIENTE", error, delivery_id: found.deliveryId, colectas });
       }
     } catch (err) {
