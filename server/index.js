@@ -63,6 +63,7 @@ const Auth = require("./auth/auth");
 const Utils = require("./current/utils");
 const Tokens = require("./current/seller/tokens");
 const Delivery = require("./current/delivery/delivery")
+const DeliveryGeoCheck = require("./current/delivery/geoCheck")
 const StoreExternal = require("./current/seller/external")
 const WebhookSubscriptions = require("./current/delivery/webhookSubscriptions")
 const PublicTracking = require("./current/delivery/publicTracking")
@@ -225,6 +226,9 @@ app.use("/v2/accounts",verifyToken, Accounts);
 app.use("/v2/auth", Auth);
 app.use("/v2/utils", Utils);
 app.use("/v2/tokens",verifyToken, Tokens);
+// Aviso de dirección antes del alta manual: router aparte, en su ruta exacta
+// (montado en /v2/deliveries haría correr verifyToken dos veces en cada pedido).
+app.use("/v2/deliveries/geo/check",verifyToken, DeliveryGeoCheck);
 app.use("/v2/deliveries",verifyToken, Delivery);
 app.use("/v2/store/external",verifyExternalIdentity, StoreExternal);
 // Administración de suscripciones de webhooks (Fase 5) -- admin-only, el

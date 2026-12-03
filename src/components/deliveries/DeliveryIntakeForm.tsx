@@ -9,10 +9,11 @@
 // backend) -- este componente solo sabe renderizar la lista que le pasan
 // y, si `lockedStoreId` viene seteado, ocultar el selector porque ya está
 // decidido (Seller con una sola Store autorizada).
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
 import { authFetch } from "../../lib/authFetch";
+import { addressKey, AddressWarning, fetchAddressWarnings } from "./addressCheck";
 
 export type DeliveryIntakeStore = {
   id: number | string;
@@ -97,10 +98,10 @@ const switchRowStyle: React.CSSProperties = {
 };
 const helperStyle: React.CSSProperties = { fontSize: "13px", color: "var(--text-secondary)" };
 const actionsRowStyle: React.CSSProperties = { display: "flex", gap: "12px", flexWrap: "wrap" };
-const alertStyle = (tone: "info" | "danger"): React.CSSProperties => ({
+const alertStyle = (tone: "info" | "danger" | "warning"): React.CSSProperties => ({
   borderRadius: "16px", padding: "14px 16px", fontSize: "14px",
-  background: tone === "danger" ? "rgba(185,100,95,0.14)" : "rgba(198,165,106,0.08)",
-  border: tone === "danger" ? "1px solid rgba(185,100,95,0.24)" : "1px solid var(--border)",
+  background: tone === "danger" ? "rgba(185,100,95,0.14)" : tone === "warning" ? "rgba(198,165,106,0.16)" : "rgba(198,165,106,0.08)",
+  border: tone === "danger" ? "1px solid rgba(185,100,95,0.24)" : tone === "warning" ? "1px solid var(--warning)" : "1px solid var(--border)",
   color: tone === "danger" ? "var(--danger)" : "var(--text-primary)",
 });
 
@@ -157,6 +158,10 @@ export default function DeliveryIntakeForm({
   const [accountsHelper, setAccountsHelper] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  // Aviso de dirección dudosa (addressCheck.ts): la dirección revisada y sus
+  // avisos. Si cambia la dirección, el aviso deja de valer.
+  const [checking, setChecking] = useState(false);
+  const [checked, setChecked] = useState<{ key: string; warnings: AddressWarning[] } | null>(null);
 
   // Si el padre decide (o cambia) la Store bloqueada -- Seller con 1 sola
   // Store autorizada -- se refleja acá sin que el usuario pueda tocarla.
@@ -234,11 +239,34 @@ export default function DeliveryIntakeForm({
   const resetKeepingStore = () => {
     setForm((prev) => emptyForm(lockedStoreId || prev.storeId));
     setError("");
+    setChecked(null);
   };
+
+  const currentAddressKey = addressKey(form);
+  const addressWarnings = checked && checked.key === currentAddressKey ? checked.warnings : [];
+  // Al aparecer, el aviso se muestra entero junto con los botones.
+  const warningRef = useRef<HTMLDivElement>(null);
+  const hasAddressWarnings = addressWarnings.length > 0;
+  useEffect(() => {
+    if (hasAddressWarnings) warningRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [hasAddressWarnings, checked]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
+
+    // Primero se revisa la dirección; con avisos, el envío no se crea hasta
+    // que quien carga toque «Crear igual» (la misma dirección ya revisada).
+    if (!checked || checked.key !== currentAddressKey) {
+      setChecking(true);
+      const warnings = await fetchAddressWarnings(
+        (path, init) => authFetch(path, { ...init, token, json: true }),
+        form,
+      );
+      setChecking(false);
+      setChecked({ key: currentAddressKey, warnings });
+      if (warnings.length) return;
+    }
 
     const payload = {
       store_id: Number(form.storeId),
@@ -387,11 +415,21 @@ export default function DeliveryIntakeForm({
         </div>
       </div>
 
+      {/* Junto a los botones: es donde mira quien acaba de tocar «Crear envío». */}
+      {addressWarnings.length ? (
+        <div ref={warningRef} style={{ ...alertStyle("warning"), scrollMarginBottom: 80 }} role="alert">
+          <div style={{ fontWeight: 700, marginBottom: 6 }}>Revisá la dirección antes de crear el envío</div>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            {addressWarnings.map((w) => <li key={w.code + w.text}>{w.text}</li>)}
+          </ul>
+          <div style={{ ...helperStyle, marginTop: 8 }}>Si está bien, podés crearlo igual.</div>
+        </div>
+      ) : null}
       <div style={actionsRowStyle}>
-        <Button type="submit" variant="primary" disabled={!canSubmit || submitting}>
-          {submitting ? "Creando..." : "Crear envío"}
+        <Button type="submit" variant="primary" disabled={!canSubmit || submitting || checking}>
+          {checking ? "Revisando la dirección..." : submitting ? "Creando..." : addressWarnings.length ? "Crear igual" : "Crear envío"}
         </Button>
-        <Button type="button" variant="secondary" onClick={resetKeepingStore} disabled={submitting}>
+        <Button type="button" variant="secondary" onClick={resetKeepingStore} disabled={submitting || checking}>
           Limpiar
         </Button>
       </div>

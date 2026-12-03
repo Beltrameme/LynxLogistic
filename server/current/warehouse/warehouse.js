@@ -48,6 +48,7 @@
 //   GET    /shelves/:id/deliveries      qué hay en la estantería
 //   GET    /shelf-for/:postalCode       a qué estantería iría un CP (sorteo); ?lat=&lng= prueba también el polígono
 //   GET    /misplaced                   bandeja: estanteado donde no le toca
+//   POST   /lookup                      «Consultar»: a qué estantería le toca un paquete y en cuál está { qr } (solo lectura)
 //   POST   /receive                     recepción en planta { qr } | { tracking } (ML, LightData o Lynx)
 //                                        + colecta_route_id?: la colecta que se está recibiendo (Colectas en vivo, Control 3)
 //   GET    /colectas?date=              colectas del día para elegir cuál se recibe (con lo recibido por parada)
@@ -70,6 +71,7 @@ const driverLinks = require("../zones/driverLinks");
 const ops = require("../delivery/opsService");
 const { saveDelivery, updateDeliveryMLStatus } = require("../../utils/mercadolibre");
 const scan = require("../scan/resolveScan");
+const lookup = require("./lookupService");
 // Adaptador TRANSITORIO: registra la etiqueta de LightData en el resolvedor
 // de escaneo (envíos que Current no conoce y están en Legacy). Al retirar
 // LightData se borra esta línea.
@@ -115,7 +117,9 @@ async function withTx(res, fn, okStatus = 200) {
     client = null;
     return res.status(okStatus).json({ ok: true, ...result });
   } catch (err) {
-    try { await client?.query("ROLLBACK"); } catch {}
+    // Si el ROLLBACK falla, la conexión ya está rota: no hay nada que
+    // deshacer, se libera igual y se responde con el error original.
+    try { await client?.query("ROLLBACK"); } catch { /* conexión rota: ya no hay qué deshacer */ }
     client?.release?.();
     return fail(res, err);
   }
@@ -357,6 +361,22 @@ router.get("/shelf-for/:postalCode", shelfView, async (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
+// «Consultar» (app del picker): escaneás un paquete y dice a qué estantería
+// le toca ir, en cuál está y si su ubicación es dudosa. Solo lectura: no da
+// de alta envíos que Lynx no tiene, no consulta el estado a Mercado Libre ni
+// guarda el QR leído. Es POST porque el QR de ML es un JSON: no va en la URL.
+router.post("/lookup", shelfView, async (req, res) => {
+  const b = req.body ?? {};
+  try {
+    const warehouseId = await resolveWarehouseId(req);
+    const found = await scan.resolveScan(pool, b.qr ?? b.code ?? b.tracking, { allowImport: false, refreshStatus: false, keepQr: false });
+    res.json({ ok: true, ...(await lookup.lookupDelivery(pool, { deliveryId: found.deliveryId, warehouseId })) });
+  } catch (err) {
+    if (scan.sendScanError(res, err)) return;
+    fail(res, err);
+  }
+});
+
 /* ---------- recepción en planta ---------- */
 
 // Un escaneo, siete verificaciones. Identificar el bulto es del resolvedor
@@ -388,6 +408,25 @@ router.post("/receive", pickerReceive, async (req, res) => {
   } catch (err) {
     if (scan.sendScanError(res, err)) return;
     return fail(res, err);
+  }
+  // «Recepcionar» sin colecta, A PEDIDO del cliente (avisar_colecta: true, lo
+  // manda la app del picker desde el 3-dic-2026): si el paquete es de una
+  // colecta de hoy y nada lo va a sumar solo, se frena y se ofrecen esas
+  // colectas (409 COLECTA_PENDIENTE). Quien no lo pide (el panel, las apps
+  // viejas) recibe como siempre; el «Recibir igual» de la app es reenviar sin
+  // pedirlo. Si el control falla, la recepción sigue como siempre.
+  if (!colectaRouteId && b.avisar_colecta === true) {
+    try {
+      const colectas = await recep.colectasPendientesParaEscaneo(pool, { deliveryId: found.deliveryId, warehouseId: req.pickerWarehouseId ?? null });
+      if (colectas.length) {
+        const error = colectas.length === 1
+          ? `Este paquete es de la colecta ${colectas[0].name}: recibilo en esa colecta para que se cuente.`
+          : `Este paquete es de una colecta de hoy${colectas[0].store_name ? ` de ${colectas[0].store_name}` : ""}: recibilo en su colecta para que se cuente.`;
+        return res.status(409).json({ ok: false, code: "COLECTA_PENDIENTE", error, delivery_id: found.deliveryId, colectas });
+      }
+    } catch (err) {
+      console.error("❌ /v2/warehouse/receive: control de colecta pendiente", err);
+    }
   }
   // La reconsulta de dirección a Mercado Libre también va antes de la
   // transacción: adentro corría con el lock de delivery_status tomado.
