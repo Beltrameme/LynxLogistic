@@ -28,7 +28,7 @@ const SQL_ENVIOS = `
          d.vehiculo,
          s.final_price,
          s.estado                        AS estado_snapshot,
-         e.latitud, e.longitud, e.cp,
+         e.latitud, e.longitud, e.cp, e.fecha_colecta,
          e.estado                        AS estado_envio,
          e.fecha_estado
     FROM public.driver_daily_snapshot s
@@ -174,7 +174,7 @@ async function buildFromSnapshot(pool, fecha, opciones = {}) {
         bultos: 1,
         valor: null,
         volumen_cm3: null,
-        ingreso: null,
+        ingreso: horaLocal(f.fecha_colecta), // hora de colecta: desde cuándo puede salir
       });
       if (!porChofer.has(f.chofer_id)) porChofer.set(f.chofer_id, { cuenta: f.cuenta, vehiculo: f.vehiculo, precios: [], paradas: [] });
       const c = porChofer.get(f.chofer_id);

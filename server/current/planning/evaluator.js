@@ -9,7 +9,10 @@
 //
 // Modelo de tiempo (el mismo del laboratorio del 30-nov, para que den los
 // mismos números):
-//   · el recorrido sale a su hora (o a la de la ola general);
+//   · el recorrido sale a su hora (o a la de la ola general). Puede salir
+//     antes solo en una salida anticipada (09:30, 12:30) y solo con envíos
+//     que ya ingresaron al depósito; esos recorridos no esperan a la ola de
+//     la zona;
 //   · cada tramo dura tiempo(i, j) × factor_transito, truncado a segundos;
 //   · un envío de una zona con ola propia (CABA) no se visita antes de que
 //     esa ola, saliendo del depósito, pueda llegar: salida_zona + tiempo(depósito, envío);
@@ -18,7 +21,7 @@
 //   · el recorrido es abierto: no se cuenta la vuelta al depósito.
 
 const { validateProblem, validateSolution } = require("./schemaCheck");
-const { hhmmASeg, segAHhmm, salidaDeZona } = require("./rules");
+const { hhmmASeg, segAHhmm, salidaDeZona, salidasAnticipadas, ingresadoPara } = require("./rules");
 
 const CUMPLE = new Set(["ENTREGADO", "NADIE", "REPROGRAMADO"]);
 const MIN_PARADAS_CHOFER_DIA = 5;
@@ -70,6 +73,7 @@ function evaluate(problem, solution, { matriz = null, validar = true } = {}) {
   const reglas = problem.reglas;
   const corte = hhmmASeg(reglas.corte);
   const salidaGeneral = salidaDeZona(reglas, null);
+  const anticipadas = salidasAnticipadas(reglas);
   const parada = Math.round(reglas.minutos_por_parada * 60);
   const factor = reglas.factor_transito;
   const envios = new Map(problem.envios.map((e) => [e.id, e]));
@@ -107,7 +111,9 @@ function evaluate(problem, solution, { matriz = null, validar = true } = {}) {
     const esReal = r.paradas.some((p) => p.hecho);
     if (cap && bultos > cap && !esReal) rota("SOBRE_CAPACIDAD", `${r.chofer_id}: ${bultos} bultos, tope ${cap}`);
     const salida = r.salida ? hhmmASeg(r.salida) : salidaGeneral;
-    if (r.salida && salida < salidaGeneral) rota("SALIDA_ANTES_DE_HORA", `${r.chofer_id} sale ${r.salida}`);
+    const anticipado = salida < salidaGeneral;
+    const enOla = anticipado && anticipadas.includes(salida);
+    if (anticipado && !enOla) rota("SALIDA_ANTES_DE_HORA", `${r.chofer_id} sale ${r.salida}`);
 
     let t = salida;
     let prev = dep;
@@ -120,6 +126,7 @@ function evaluate(problem, solution, { matriz = null, validar = true } = {}) {
       const e = envios.get(p.envio_id);
       if (!e) continue;
       valor += e.valor || 0;
+      if (enOla && !p.hecho && !ingresadoPara(e, problem.fecha, salida, reglas)) rota("ENVIO_NO_INGRESADO", `${e.id}: ${r.chofer_id} sale ${r.salida}`);
       if (e.lat === null || e.lng === null) {
         // En lo real (con hecho) pasa: el chofer lo llevó igual. En un plan es un error.
         if (!p.hecho) rota("ASIGNADO_SIN_COORDENADAS", e.id);
@@ -131,7 +138,7 @@ function evaluate(problem, solution, { matriz = null, validar = true } = {}) {
       t += Math.trunc(matriz.tiempo(prev, i) * factor);
       km += matriz.distancia(prev, i) / 1000;
       const sz = salidaDeZona(reglas, e.zona);
-      if (sz > salidaGeneral) t = Math.max(t, sz + Math.trunc(matriz.tiempo(dep, i) * factor));
+      if (!anticipado && sz > salidaGeneral) t = Math.max(t, sz + Math.trunc(matriz.tiempo(dep, i) * factor));
       if (t <= corte) ok += 1;
       t += parada;
       prev = i;
@@ -146,6 +153,7 @@ function evaluate(problem, solution, { matriz = null, validar = true } = {}) {
       chofer_id: r.chofer_id,
       vehiculo: chofer ? chofer.vehiculo : null,
       tipo: chofer ? chofer.tipo : null,
+      salida: r.salida ?? null,
       paradas: r.paradas.length,
       a_tiempo: matriz ? ok : null,
       km: matriz ? Math.round(km * 10) / 10 : null,

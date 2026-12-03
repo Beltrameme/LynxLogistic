@@ -17,6 +17,7 @@ Todo lo configurable llega en `reglas` del formulario, que sale de
 | Envío sin coordenadas | Queda sin asignar: `SIN_COORDENADAS`. |
 | Envío que no llega antes del corte | Queda sin asignar: `NO_LLEGA_AL_CORTE`. Nunca planifica una visita tarde. |
 | Más envíos que lugar en los choferes | Los que sobran quedan sin asignar: `SIN_CAPACIDAD`. |
+| Salida anticipada (`"anticipada": true`: 09:30, 12:30) | Sale una parte de los choferes solo con los envíos que ya ingresaron (`ingreso` al menos `minutos_cierre_de_salida` antes). Salen tantos como recorridos de la carga mínima se pueden armar; si no alcanza para uno, esos envíos esperan a la salida siguiente. Si hay más envíos listos que lugar, van los de la zona más lejana al depósito y el resto espera. Cada chofer sale una sola vez. |
 | Zona con salida propia (CABA) | No la visita antes de que esa salida pueda llegar. |
 | Modo `parejo` | Baja el tope al promedio del día + 10% (mínimo: la carga mínima), para repartir entre más choferes. |
 | `minutos_por_cruce_de_grupo` > 0 | Le cuesta mezclar en un recorrido paquetes de grupos de estanterías distintos (`envios[].grupo`). |
@@ -26,10 +27,10 @@ Todo lo configurable llega en `reglas` del formulario, que sale de
 
 ```bash
 # desde la raíz del repo
-docker build -f motor/Dockerfile -t lynx-motor:0.1.0 .
+docker build -f motor/Dockerfile -t lynx-motor:0.2.0 .
 docker run -d --name lynx-motor --network host \
   -e MOTOR_TOKEN=... -e VALHALLA_URL=http://127.0.0.1:8170 -e MOTOR_CACHE=/cache -v lynx-motor-cache:/cache \
-  lynx-motor:0.1.0
+  lynx-motor:0.2.0
 ```
 
 | Pedido | Respuesta |
@@ -57,7 +58,7 @@ python -m lynx_motor.cli problem.json --matriz-guardada <día exportado> --segun
 
 ## Cómo se verificó (2-dic-2026)
 
-- 12 pruebas (reglas del motor y el servicio HTTP), sin Valhalla.
+- 15 pruebas (reglas del motor y el servicio HTTP), sin Valhalla.
 - Un día real (10-nov, 2.303 envíos, 84 choferes, tránsito ×1,5): el corrector
   de R1 da la respuesta por válida, 2.173 visitas a tiempo, 0 tarde, 0 reglas
   rotas, 64 recorridos.
@@ -65,5 +66,5 @@ python -m lynx_motor.cli problem.json --matriz-guardada <día exportado> --segun
 
 ## Lo que falta
 
-- Que el backend llame al motor (hoy se prueba a mano) y guarde el plan.
-- Las otras salidas del día (09:30 y 12:30): hoy planifica 15:30 + CABA.
+- Probar un día real completo con las salidas anticipadas (lo de arriba se midió antes de tenerlas).
+- En la salida general todavía no mira la hora de ingreso: supone que a las 15:30 está todo en el depósito.

@@ -5,5 +5,5 @@ Recibe un formulario (PlanningProblem v1) y devuelve una respuesta
 necesita viene en el formulario, y todo lo configurable viene en
 `reglas` (que el backend arma desde server/current/planning/config.json).
 """
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 NOMBRE = "lynx-motor-pyvrp"

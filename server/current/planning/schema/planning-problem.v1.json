@@ -96,6 +96,10 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "anticipada": {
+                "type": "boolean",
+                "description": "Salida anterior a la general: lleva solo envíos ya ingresados al depósito. No cuenta para la hora general ni para las zonas."
               }
             }
           }
@@ -185,6 +189,11 @@
               "description": "Cuánto le cuesta al motor que un recorrido mezcle paquetes de dos grupos de estanterías (partidos). 0 = reparto libre; más alto = carritos de menos grupos, a cambio de más km y recorridos."
             }
           }
+        },
+        "minutos_cierre_de_salida": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Un envío entra en una salida anticipada si ingresó al menos estos minutos antes (por defecto 10)."
         }
       }
     },
@@ -254,7 +263,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Cuándo estuvo disponible el envío, hora local «AAAA-MM-DDTHH:MM:SS» (hoy: la hora de colecta de LightData). Sin dato solo puede salir en la salida general."
           },
           "grupo": {
             "type": [

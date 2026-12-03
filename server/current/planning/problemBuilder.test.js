@@ -31,7 +31,7 @@ test("armado del formulario desde el snapshot del día (solo lectura)", async ()
     fecha_estado: "2026-11-25T22:00:00.000Z", ...extra,
   });
   const { pool, sqls } = poolFalso([
-    fila("1", "7"),
+    fila("1", "7", { fecha_colecta: "2026-11-25T14:05:10.000Z" }),
     fila("2", "7", { final_price: "2200.00", latitud: "", longitud: "", cp: "C1425ABC", estado_snapshot: "Nadie", fecha_estado: "2026-11-26T13:00:00.000Z" }),
     fila("2", "8"), // repetido: queda el primero
     fila("3", "9", { cuenta: "enviosenespera" }), // no es un chofer
@@ -47,7 +47,8 @@ test("armado del formulario desde el snapshot del día (solo lectura)", async ()
   assert.deepEqual(pl.validateSolution(baseline).errors, []);
   assert.deepEqual(avisos, { cuentas_excluidas: 1, envios_repetidos: 1 });
   assert.deepEqual(problem.envios.map((e) => e.id), ["1", "2", "4"]);
-  assert.deepEqual(problem.envios[0], { id: "1", lat: -34.61, lng: -58.51, zona: null, grupo: null, cp: "1702", bultos: 1, valor: null, volumen_cm3: null, ingreso: null });
+  assert.deepEqual(problem.envios[0], { id: "1", lat: -34.61, lng: -58.51, zona: null, grupo: null, cp: "1702", bultos: 1, valor: null, volumen_cm3: null, ingreso: "2026-11-25T11:05:10" });
+  assert.equal(problem.envios[1].ingreso, null); // sin hora de colecta
   assert.equal(problem.envios[1].lat, null);
   assert.equal(problem.envios[1].zona, "CABA");
   assert.deepEqual(problem.choferes.map((c) => [c.id, c.vehiculo, c.pago_por_envio]), [["7", "moto", 2000], ["8", "auto", 1800]]);

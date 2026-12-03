@@ -36,6 +36,8 @@ const OpsDay = require("./current/ops/day")
 const RouteTemplates = require("./current/routes/templates")
 const { startTemplateJob } = require("./current/routes/templateJob")
 const { startRouteAutoCloseJob } = require("./current/routes/routeAutoCloseJob")
+const { startPlanningJob } = require("./current/planning/planningJob")
+const PlanningMotor = require("./current/planning/motorClient")
 const { startRecomputeJob, startDeliveryJob } = require("./current/delivery/webhookJob")
 const { startConfirmationPrepJob } = require("./current/routes/confirmationPrepJob")
 const { NotifyUser } = require("./utils/notify")
@@ -198,6 +200,8 @@ app.use("/v2/zones",verifyToken, Zones)
 app.use("/v2/route-suggestions",verifyToken, RouteSuggestions)
 app.use("/v2/ops",verifyToken, OpsDay)
 app.use("/v2/store-cutoffs",verifyToken, StoreCutoffs)
+// Planes guardados del planificador (solo lectura, solo Admin Total).
+app.use("/v2/planning",verifyToken, require("./current/planning/planningRoutes"))
 app.use("/v2/driver-locations",verifyToken, DriverLocations)
 // Domicilio del chofer (capa del mapa e inicio/fin del recorrido).
 app.use("/v2/driver-home",verifyToken, DriverHome)
@@ -282,6 +286,15 @@ const httpServer = app.listen(port, '0.0.0.0', () => {
   // CONFIRMATION_PREP_JOB=false lo apaga (ver confirmationPrepJob.js).
   if (process.env.CONFIRMATION_PREP_JOB !== "false") {
     startConfirmationPrepJob({ pool: dbPool, notify: NotifyUser, hour: Number(process.env.CONFIRMATION_PREP_HOUR ?? 17) });
+  }
+  // Plan diario del planificador: a la mañana arma el formulario de ayer, se
+  // lo manda al motor y guarda el plan medido (ver planningJob.js). Apagado
+  // salvo PLANNING_JOB=true con PLANNING_MOTOR_URL.
+  const planningMotor = PlanningMotor.configDesdeEntorno();
+  if (process.env.PLANNING_JOB === "true" && planningMotor) {
+    startPlanningJob({ pool: dbPool, motor: (problem) => PlanningMotor.planificar(problem, planningMotor), hour: Number(process.env.PLANNING_HOUR ?? 8) });
+  } else if (process.env.PLANNING_JOB === "true") {
+    console.log("[planificador] PLANNING_JOB=true pero falta PLANNING_MOTOR_URL: no arranca");
   }
   // Cierre automático de repartos de días anteriores a las 00:00 de Buenos
   // Aires (ver routeAutoCloseJob.js). ROUTE_AUTO_CLOSE_ENABLED=false lo apaga.
