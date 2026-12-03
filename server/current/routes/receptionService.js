@@ -589,6 +589,56 @@ async function colectasParaRecepcion(db, fecha) {
   return [...byRoute.values()];
 }
 
+// «Recepcionar» sin colecta (decisión del 3-dic-2026): si el paquete todavía
+// no llegó a ningún depósito (ni a un dropoff), es de una tienda con una
+// colecta de HOY cuya recepción sigue abierta y nada lo va a sumar solo (no
+// está atribuido y el chofer no lo escaneó al retirarlo), el escáner frena y
+// ofrece esa colecta. Las paradas que el chofer marcó «sin carga» (SKIPPED)
+// no cuentan. Devuelve las colectas a ofrecer (una por colecta), o [] si no
+// hay que frenar. No escribe nada.
+// warehouseId: el depósito del picker (solo colectas que van ahí o sin destino).
+// fecha: AAAA-MM-DD; por defecto, hoy en Buenos Aires.
+const ANTES_DE_PLANTA = ["ENTERED", "COLLECTED"];
+
+async function colectasPendientesParaEscaneo(db, { deliveryId, warehouseId = null, fecha = null }) {
+  const st = await db.query(
+    `SELECT ds.ops_status FROM public.deliveries d LEFT JOIN public.delivery_status ds ON ds.delivery_id = d.id WHERE d.id = $1`,
+    [deliveryId]
+  );
+  if (!st.rows.length) return [];
+  const ops = st.rows[0].ops_status ?? null;
+  if (ops !== null && !ANTES_DE_PLANTA.includes(ops)) return [];
+  if (await liveItem(db, deliveryId)) return [];
+  // Ya entró a algún depósito o dropoff (después pudo volver a COLLECTED).
+  if (await hasArrivalEvidence(db, deliveryId)) return [];
+  const escaneado = await db.query(
+    `SELECT 1 FROM public.route_stop_deliveries rsd
+       JOIN public.route_stops rs ON rs.id = rsd.route_stop_id AND rs.type = 'PICKUP'
+       JOIN public.routes r ON r.id = rs.route_id AND r.status <> 'CANCELLED'
+       JOIN public.route_stop_pickups p ON p.route_stop_id = rs.id AND p.warehouse_id IS NULL
+      WHERE rsd.delivery_id = $1 AND rsd.outcome = 'COLLECTED' LIMIT 1`,
+    [deliveryId]
+  );
+  if (escaneado.rows.length) return [];
+  const { rows } = await db.query(
+    `SELECT r.id::int AS route_id, MIN(p.route_stop_id)::int AS route_stop_id,
+            COALESCE(MIN(t.name), NULLIF(MIN(r.notes), ''), 'Eventual #' || r.id) AS name, MIN(sd.nombre_fantasia) AS store_name
+       FROM public.deliveries d
+       JOIN public.route_stop_pickups p ON p.store_id = d.store_id AND p.warehouse_id IS NULL AND p.reception_status = 'PENDIENTE'
+       JOIN public.route_stops rs ON rs.id = p.route_stop_id AND rs.status <> 'SKIPPED'
+       JOIN public.routes r ON r.id = rs.route_id AND r.type = 'PICKUP' AND r.status <> 'CANCELLED'
+       LEFT JOIN public.route_templates t ON t.id = r.template_id
+       LEFT JOIN public.store_data sd ON sd.id = p.store_id
+      WHERE d.id = $1
+        AND r.scheduled_date = COALESCE($3::date, (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date)
+        AND ($2::int IS NULL OR r.warehouse_id IS NULL OR r.warehouse_id = $2::int)
+      GROUP BY r.id
+      ORDER BY MIN(r.departure_time) NULLS LAST, r.id`,
+    [deliveryId, warehouseId, fecha]
+  );
+  return rows;
+}
+
 // Recepción física por tienda en la ventana de una fecha (una sola consulta):
 // recibidos = primer ingreso a depósito en la ventana, atribuidos o no;
 // sin_atribuir = de esos, los que no están en ninguna colecta.
@@ -611,4 +661,5 @@ module.exports = {
   attributeScan, attributeFromStoreScan, attributeManual, unattribute,
   previewBulkAttribution, attributeAllUnattributed,
   closeReception, reopenReception, getReception, colectasParaRecepcion, receptionByStore, closeOutcome,
+  colectasPendientesParaEscaneo,
 };
