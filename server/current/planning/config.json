@@ -1,0 +1,39 @@
+{
+  "_leeme": "Configuración del planificador. Se cambia acá, sin tocar código. Cada día se puede pisar pasando `reglas` o `cuentas` al armar el formulario. Lo confirmado por Operaciones (Nico, 1-dic-2026) va como regla; lo que todavía es un supuesto nuestro figura en reglas.supuestos.",
+
+  "deposito": { "id": "larrazabal", "lat": -34.658932, "lng": -58.493823 },
+
+  "reglas": {
+    "corte": "21:00",
+    "salidas": [
+      { "ola": "general", "hora": "15:30" },
+      { "ola": "caba", "hora": "16:30", "zonas": ["CABA"] }
+    ],
+    "minutos_por_parada": 4,
+    "capacidad": { "moto": 40, "auto": 40, "utilitario": 40, "utilitario++": 40 },
+    "carga_objetivo": { "min": 25, "max": 40 },
+    "recorrido_abierto": true,
+    "factor_transito": 1,
+    "objetivo_cumplimiento": 0.95,
+    "alto_valor": 150000,
+    "valor_max_por_chofer": 1000000,
+    "motor": { "modo": "eficiente", "matriz": "C", "minutos_por_cruce_de_grupo": 3 },
+    "supuestos": ["minutos_por_parada", "capacidad", "factor_transito"]
+  },
+
+  "cuentas": {
+    "auraflex":             { "tipo": "sublogistica", "nombre": "Aura Flex", "tarifa": 4000 },
+    "laplata":              { "tipo": "sublogistica", "nombre": "Shipment", "tarifa": 3850 },
+    "logisticaexterna4716": { "tipo": "sublogistica", "nombre": "Familia Bamb", "tarifa": null },
+    "marianelavillarreal":  { "tipo": "sublogistica", "nombre": "Marianella Villareal", "tarifa": null },
+    "cbmlogistica":         { "tipo": "sublogistica", "nombre": "CBM", "tarifa": null },
+    "motoflex":             { "tipo": "sublogistica", "nombre": "MotoFlex", "tarifa": null },
+
+    "larrazabaldeposito":     { "tipo": "no_chofer", "nombre": "Depósito Larrazábal" },
+    "araozdeposito":          { "tipo": "no_chofer", "nombre": "Depósito Araoz" },
+    "cierrachoferlarrazabal": { "tipo": "no_chofer", "nombre": "Cierre de choferes" },
+    "enviosenespera":         { "tipo": "no_chofer", "nombre": "Envíos en espera" },
+    "reprogramarlarrazabal":  { "tipo": "no_chofer", "nombre": "Reprogramados" },
+    "localchofer":            { "tipo": "no_chofer", "nombre": "Local" }
+  }
+}
