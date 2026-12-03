@@ -1,7 +1,17 @@
 {
   "_leeme": "Configuración del planificador. Se cambia acá, sin tocar código. Cada día se puede pisar pasando `reglas` o `cuentas` al armar el formulario. Lo confirmado por Operaciones (Nico, 1-dic-2026) va como regla; lo que todavía es un supuesto nuestro figura en reglas.supuestos.",
 
-  "deposito": { "id": "larrazabal", "lat": -34.658932, "lng": -58.493823 },
+  "deposito": { "id": "larrazabal", "lat": -34.658932, "lng": -58.493823, "warehouse_id": 1 },
+
+  "_zonas": "Qué partidos (grupos de estanterías del depósito) forman cada zona. El grupo sale del nombre de la estantería: lo que está antes de « - », en mayúsculas y sin acentos; las comunas son CABA.",
+  "zonas": {
+    "CABA": ["CABA"],
+    "Norte cercano": ["VICENTE LOPEZ", "SAN ISIDRO", "SAN FERNANDO", "SAN MIGUEL", "MALVINAS ARGENTINAS", "JOSE C. PAZ", "GENERAL SAN MARTIN"],
+    "Norte lejano": ["TIGRE", "PILAR", "NORTE EXTERIOR", "EXALTACION DE LA CRUZ"],
+    "Oeste": ["LA MATANZA", "MORENO", "MORON", "MERLO", "TRES DE FEBRERO", "ITUZAINGO", "HURLINGHAM", "GENERAL RODRIGUEZ", "LUJAN", "MARCOS PAZ"],
+    "Sur": ["LOMAS DE ZAMORA", "QUILMES", "ALMIRANTE BROWN", "LANUS", "AVELLANEDA", "BERAZATEGUI", "ESTEBAN ECHEVERRIA", "EZEIZA", "FLORENCIO VARELA", "SAN VICENTE", "PRESIDENTE PERON", "CANUELAS"],
+    "La Plata": ["LA PLATA"]
+  },
 
   "reglas": {
     "corte": "21:00",
@@ -21,12 +31,13 @@
     "supuestos": ["minutos_por_parada", "capacidad", "factor_transito"]
   },
 
+  "_territorio": "Territorio de una sublogística: partido -> qué parte de los envíos de ese partido se lleva (1 = todos). Los valores son lo que pasó en noviembre de 2026; sin territorio, la sublogística no recibe envíos del motor.",
   "cuentas": {
-    "auraflex":             { "tipo": "sublogistica", "nombre": "Aura Flex", "tarifa": 4000 },
-    "laplata":              { "tipo": "sublogistica", "nombre": "Shipment", "tarifa": 3850 },
+    "auraflex":             { "tipo": "sublogistica", "nombre": "Aura Flex", "tarifa": 4000, "territorio": { "NORTE EXTERIOR": 0.75, "PILAR": 0.7, "EXALTACION DE LA CRUZ": 1 } },
+    "laplata":              { "tipo": "sublogistica", "nombre": "Shipment", "tarifa": 3850, "territorio": { "LA PLATA": 0.65 } },
     "logisticaexterna4716": { "tipo": "sublogistica", "nombre": "Familia Bamb", "tarifa": null },
-    "marianelavillarreal":  { "tipo": "sublogistica", "nombre": "Marianella Villareal", "tarifa": null },
-    "cbmlogistica":         { "tipo": "sublogistica", "nombre": "CBM", "tarifa": null },
+    "marianelavillarreal":  { "tipo": "sublogistica", "nombre": "Marianella Villareal", "tarifa": null, "territorio": { "ESTEBAN ECHEVERRIA": 0.75, "ALMIRANTE BROWN": 0.35 } },
+    "cbmlogistica":         { "tipo": "sublogistica", "nombre": "CBM", "tarifa": null, "territorio": { "NORTE EXTERIOR": 0.25, "PILAR": 0.3 } },
     "motoflex":             { "tipo": "sublogistica", "nombre": "MotoFlex", "tarifa": null },
 
     "larrazabaldeposito":     { "tipo": "no_chofer", "nombre": "Depósito Larrazábal" },

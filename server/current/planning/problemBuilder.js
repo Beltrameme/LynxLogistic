@@ -19,7 +19,7 @@
 // (lightdata_id del envío, driver_data.id del chofer) y coordenadas.
 
 const { toPoint } = require("../zones/polygon");
-const { CONFIG, cuentasDe, DEPOSITO_LARRAZABAL, reglasPorDefecto, normalizarVehiculo } = require("./rules");
+const { CONFIG, cuentasDe, DEPOSITO_LARRAZABAL, reglasPorDefecto, normalizarVehiculo, grupoDeEstanteria, zonaDeGrupo } = require("./rules");
 
 const SQL_ENVIOS = `
   SELECT s.lightdata_id::text            AS envio_id,
@@ -37,6 +37,14 @@ const SQL_ENVIOS = `
    WHERE s.fecha = $1
      AND NOT s.is_turbo
    ORDER BY s.id`;
+
+// Código postal -> estantería del depósito (para saber de qué grupo se retira cada paquete).
+const SQL_ESTANTERIAS = `
+  SELECT pc.postal_code AS cp, s.name AS estanteria
+    FROM public.warehouse_shelf_postal_codes pc
+    JOIN public.warehouse_shelves s ON s.id = pc.shelf_id
+   WHERE s.warehouse_id = $1 AND s.active AND NOT s.unclassified
+   ORDER BY s.sort_order, s.id`;
 
 const SQL_HISTORIAL = `
   SELECT lightdata_id::text AS envio_id, estado, fecha_estado
@@ -105,10 +113,12 @@ async function buildFromSnapshot(pool, fecha, opciones = {}) {
     reglas = reglasPorDefecto(),
     deposito = DEPOSITO_LARRAZABAL,
     cuentas = CONFIG.cuentas,
-    zonaDe = (lat, lng, cp) => zonaPorCp(cp),
+    zonas = CONFIG.zonas,
+    zonaDe = (lat, lng, cp, grupo) => zonaDeGrupo(grupo, zonas) ?? zonaPorCp(cp),
   } = opciones;
   const excluidas = new Set(cuentasDe("no_chofer", cuentas).map((c) => c.toLowerCase()));
   const subs = new Set(cuentasDe("sublogistica", cuentas).map((c) => c.toLowerCase()));
+  const territorios = new Map(Object.entries(cuentas).map(([k, v]) => [k.toLowerCase(), v.territorio]));
   const tarifas = new Map(Object.entries(cuentas).map(([k, v]) => [k.toLowerCase(), v.tarifa]));
 
   return enSoloLectura(pool, async (db) => {
@@ -134,6 +144,20 @@ async function buildFromSnapshot(pool, fecha, opciones = {}) {
       }
     }
 
+    // Grupo de estanterías de cada código postal (si el depósito las tiene cargadas).
+    const grupoDeCp = new Map();
+    if (deposito.warehouse_id != null && filas.length) {
+      const est = await db.query(SQL_ESTANTERIAS, [deposito.warehouse_id]);
+      for (const x of est.rows) {
+        const cp = String(x.cp).trim();
+        if (!grupoDeCp.has(cp)) grupoDeCp.set(cp, grupoDeEstanteria(x.estanteria));
+      }
+    }
+    const grupoDe = (cp) => {
+      const m = /(\d{4})/.exec(String(cp || ""));
+      return (m && grupoDeCp.get(m[1])) || null;
+    };
+
     const envios = [];
     const porChofer = new Map();
     for (const f of filas) {
@@ -144,7 +168,8 @@ async function buildFromSnapshot(pool, fecha, opciones = {}) {
         id: f.envio_id,
         lat,
         lng,
-        zona: p ? zonaDe(lat, lng, f.cp) : zonaPorCp(f.cp),
+        zona: zonaDe(lat, lng, f.cp, grupoDe(f.cp)),
+        grupo: grupoDe(f.cp),
         cp: f.cp ? String(f.cp).trim() || null : null,
         bultos: 1,
         valor: null,
@@ -172,6 +197,8 @@ async function buildFromSnapshot(pool, fecha, opciones = {}) {
         // Tarifa de config.json si está; si no, lo que cobró ese día en LightData.
         pago_por_envio: tarifas.get(c.cuenta) ?? mediana(c.precios),
         zonas_habituales: [],
+        // Sublogística: qué parte de cada partido se lleva (config.json).
+        ...(subs.has(c.cuenta) && territorios.get(c.cuenta) ? { territorio: { ...territorios.get(c.cuenta) } } : {}),
       });
       // Orden real: por la hora del hecho; lo que no tiene hora, al final.
       const paradas = [...c.paradas].sort((a, b) => {
@@ -194,4 +221,4 @@ async function buildFromSnapshot(pool, fecha, opciones = {}) {
   });
 }
 
-module.exports = { buildFromSnapshot, estadoHecho, horaLocal, ventanaUtc, zonaPorCp, SQL_ENVIOS, SQL_HISTORIAL };
+module.exports = { buildFromSnapshot, estadoHecho, horaLocal, ventanaUtc, zonaPorCp, SQL_ENVIOS, SQL_HISTORIAL, SQL_ESTANTERIAS };

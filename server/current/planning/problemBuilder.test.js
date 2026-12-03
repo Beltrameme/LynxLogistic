@@ -6,12 +6,13 @@ const pl = require("./index");
 const { matriz, problema, respuesta } = require("./fixtures");
 
 // --- armado desde la base, con un pool falso
-function poolFalso(filas, historial) {
+function poolFalso(filas, historial, estanterias = []) {
   const sqls = [];
   const client = {
     query: async (sql, params) => {
       sqls.push(sql.trim().split(/\s+/).slice(0, 3).join(" "));
       if (sql === pl.SQL_ENVIOS) return { rows: filas };
+      if (sql === pl.SQL_ESTANTERIAS) { assert.deepEqual(params, [1]); return { rows: estanterias }; }
       if (sql === pl.SQL_HISTORIAL) {
         assert.deepEqual(params.slice(1), ["2026-11-25T03:00:00.000Z", "2026-11-26T03:00:00.000Z"]);
         return { rows: historial };
@@ -46,7 +47,7 @@ test("armado del formulario desde el snapshot del día (solo lectura)", async ()
   assert.deepEqual(pl.validateSolution(baseline).errors, []);
   assert.deepEqual(avisos, { cuentas_excluidas: 1, envios_repetidos: 1 });
   assert.deepEqual(problem.envios.map((e) => e.id), ["1", "2", "4"]);
-  assert.deepEqual(problem.envios[0], { id: "1", lat: -34.61, lng: -58.51, zona: null, cp: "1702", bultos: 1, valor: null, volumen_cm3: null, ingreso: null });
+  assert.deepEqual(problem.envios[0], { id: "1", lat: -34.61, lng: -58.51, zona: null, grupo: null, cp: "1702", bultos: 1, valor: null, volumen_cm3: null, ingreso: null });
   assert.equal(problem.envios[1].lat, null);
   assert.equal(problem.envios[1].zona, "CABA");
   assert.deepEqual(problem.choferes.map((c) => [c.id, c.vehiculo, c.pago_por_envio]), [["7", "moto", 2000], ["8", "auto", 1800]]);
@@ -61,6 +62,24 @@ test("armado del formulario desde el snapshot del día (solo lectura)", async ()
   const ev = pl.evaluate(problem, baseline);
   assert.equal(ev.real.cumplimiento, 2);
   assert.equal(ev.real.sin_resolver, 1);
+});
+
+test("estanterías del depósito: grupo y zona de cada envío, territorio de la sublogística", async () => {
+  const fila = (envio, chofer, cuenta, cp) => ({
+    envio_id: envio, chofer_id: chofer, cuenta, vehiculo: "Auto", final_price: "2000", estado_snapshot: "Entregado",
+    latitud: "-34,61", longitud: "-58,51", cp, estado_envio: "Entregado", fecha_estado: "2026-11-25T20:00:00.000Z",
+  });
+  const { pool } = poolFalso(
+    [fila("1", "7", "juan", "1832"), fila("2", "7", "juan", "B1629XYZ"), fila("3", "8", "auraflex", "9999"), fila("4", "8", "auraflex", "1407")],
+    [],
+    [{ cp: "1832", estanteria: "LOMAS DE ZAMORA - Temperley" }, { cp: "1832", estanteria: "Otra - que no gana" }, { cp: "1629", estanteria: "PILAR - Centro" }],
+  );
+  const { problem } = await pl.buildFromSnapshot(pool, "2026-11-25");
+  assert.deepEqual(pl.validateProblem(problem).errors, []);
+  assert.deepEqual(problem.envios.map((e) => [e.grupo, e.zona]), [["LOMAS DE ZAMORA", "Sur"], ["PILAR", "Norte lejano"], [null, null], [null, "CABA"]]);
+  assert.equal(problem.deposito.warehouse_id, 1);
+  assert.equal(problem.choferes[0].territorio, undefined);
+  assert.deepEqual(problem.choferes[1].territorio, { "NORTE EXTERIOR": 0.75, PILAR: 0.7, "EXALTACION DE LA CRUZ": 1 });
 });
 
 test("estado de LightData -> hecho", () => {
