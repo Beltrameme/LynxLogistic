@@ -82,3 +82,22 @@ BEGIN
 EXCEPTION WHEN OTHERS THEN
   RAISE WARNING 'Fechas de envíos por LightData sin completar: %', SQLERRM;
 END $$;
+
+-- =====================================================================
+-- planning_plans: el plan del planificador de cada día (current/planning).
+-- Una fila por día: la respuesta del motor y las dos mediciones del
+-- corrector (el plan y lo que pasó de verdad). Es una medición: nada de
+-- la operación lee esta tabla. status: RUNNING, DONE, ERROR o EMPTY.
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS public.planning_plans (
+    plan_date    DATE PRIMARY KEY,
+    status       TEXT NOT NULL DEFAULT 'RUNNING' CHECK (status IN ('RUNNING', 'DONE', 'ERROR', 'EMPTY')),
+    error        TEXT,
+    started_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    finished_at  TIMESTAMPTZ,
+    shipments    INTEGER,
+    drivers      INTEGER,
+    solution     JSONB,
+    plan_eval    JSONB,
+    real_eval    JSONB
+);
