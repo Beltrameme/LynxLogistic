@@ -72,11 +72,33 @@ function normalizarVehiculo(texto) {
 
 // Hora de salida que corresponde a un envío según su zona (la ola más tardía
 // que nombra esa zona; si ninguna la nombra, la general = la más temprana).
+// Las salidas anticipadas (09:30, 12:30) no cuentan acá: ver salidasAnticipadas.
 function salidaDeZona(reglas, zona) {
-  const generales = reglas.salidas.filter((s) => !s.zonas || s.zonas.length === 0);
-  const base = Math.min(...(generales.length ? generales : reglas.salidas).map((s) => hhmmASeg(s.hora)));
-  const propias = reglas.salidas.filter((s) => zona && s.zonas && s.zonas.includes(zona));
+  const normales = reglas.salidas.filter((s) => !s.anticipada);
+  const todas = normales.length ? normales : reglas.salidas;
+  const generales = todas.filter((s) => !s.zonas || s.zonas.length === 0);
+  const base = Math.min(...(generales.length ? generales : todas).map((s) => hhmmASeg(s.hora)));
+  const propias = todas.filter((s) => zona && s.zonas && s.zonas.includes(zona));
   return propias.length ? Math.max(...propias.map((s) => hhmmASeg(s.hora))) : base;
+}
+
+// Salidas anticipadas, en segundos y de la más temprana a la más tardía: antes
+// de la general sale una parte de los choferes con lo que ya está en el depósito.
+function salidasAnticipadas(reglas) {
+  const general = salidaDeZona(reglas, null);
+  const horas = reglas.salidas.filter((s) => s.anticipada).map((s) => hhmmASeg(s.hora)).filter((h) => h < general);
+  return [...new Set(horas)].sort((a, b) => a - b);
+}
+
+// ¿El envío ya está en el depósito para una salida anticipada del día `fecha`?
+// Tiene que haber ingresado al menos `minutos_cierre_de_salida` antes (10 por
+// defecto; Nico, 1-dic-2026). Sin hora de ingreso, no.
+function ingresadoPara(envio, fecha, salidaSeg, reglas) {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(String(envio.ingreso || ""));
+  if (!m) return false;
+  if (m[1] !== fecha) return m[1] < fecha;
+  const cierre = Math.round((reglas.minutos_cierre_de_salida ?? 10) * 60);
+  return Number(m[2]) * 3600 + Number(m[3]) * 60 + cierre <= salidaSeg;
 }
 
 module.exports = {
@@ -94,4 +116,6 @@ module.exports = {
   segAHhmm,
   normalizarVehiculo,
   salidaDeZona,
+  salidasAnticipadas,
+  ingresadoPara,
 };

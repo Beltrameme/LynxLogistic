@@ -96,3 +96,27 @@ test("corrector: rechaza un formulario que no cumple el esquema", () => {
   p.version = "2";
   assert.throws(() => pl.evaluate(p, respuesta([])), /Formulario inválido/);
 });
+
+test("corrector: salida anticipada, solo con envíos ya ingresados y sin esperar la ola de la zona", () => {
+  const envios = [
+    { id: "e1", lat: -34.61, lng: -58.51, zona: null, cp: "1702", bultos: 1, ingreso: "2026-11-25T10:00:00" },
+    { id: "e2", lat: -34.62, lng: -58.52, zona: null, cp: "1704", bultos: 1, ingreso: "2026-11-25T12:25:00" },
+    { id: "e3", lat: -34.63, lng: -58.53, zona: "CABA", cp: "1425", bultos: 1, ingreso: "2026-11-25T11:00:00" },
+  ];
+  // c1 sale 12:30 con e1 y e3 (de CABA: llega 13:04, no espera a las 16:30). c2 sale 15:30 con e2.
+  const bien = pl.evaluate(problema({ envios }), respuesta([
+    { chofer_id: "c1", salida: "12:30", paradas: [{ envio_id: "e1" }, { envio_id: "e3" }] },
+    { chofer_id: "c2", paradas: [{ envio_id: "e2" }] },
+  ], []), { matriz: matriz() });
+  assert.deepEqual(bien.reglas_rotas, []);
+  assert.deepEqual(bien.recorridos.map((r) => [r.salida, r.fin]), [["12:30", "13:04"], [null, "15:50"]]);
+  // e2 se colectó 12:25: no está para las 12:30. Y a las 11:00 no hay ninguna salida.
+  const mal = pl.evaluate(problema({ envios }), respuesta([
+    { chofer_id: "c1", salida: "12:30", paradas: [{ envio_id: "e1" }, { envio_id: "e2" }] },
+    { chofer_id: "c2", salida: "11:00", paradas: [{ envio_id: "e3" }] },
+  ], []), { matriz: matriz() });
+  assert.deepEqual(mal.reglas_rotas.map((x) => [x.codigo, x.detalle]), [
+    ["ENVIO_NO_INGRESADO", "e2: c1 sale 12:30"],
+    ["SALIDA_ANTES_DE_HORA", "c2 sale 11:00"],
+  ]);
+});

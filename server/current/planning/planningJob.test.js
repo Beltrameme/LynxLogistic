@@ -80,6 +80,11 @@ test("motor caído, día sin envíos y día ya hecho", async () => {
   await planificarDia("pool", "2026-11-22", { guardado: vacio, log: callado, construir: async () => ({ problem: { ...problema(), envios: [] }, baseline: respuesta([], []) }), motor });
   assert.deepEqual(vacio.cierres, [{ fecha: "2026-11-22", status: "EMPTY", envios: 0, choferes: 2 }]);
 
+  // Pedido a mano: el día ya viene reservado, no se vuelve a reservar.
+  const aMano = guardadoFalso({ libre: false });
+  const m = await planificarDia("pool", "2026-11-25", { guardado: aMano, log: callado, construir, motor: async () => plan(), reservado: true });
+  assert.deepEqual([m.status, aMano.cierres.length], ["DONE", 1]);
+
   const hecho = guardadoFalso({ libre: false });
   assert.deepEqual(await planificarDia("pool", "2026-11-25", { guardado: hecho, log: callado, construir, motor }), { fecha: "2026-11-25", salteado: true });
   assert.deepEqual(hecho.cierres, []);

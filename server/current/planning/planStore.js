@@ -4,10 +4,17 @@
 const ESTADOS = Object.freeze({ CALCULANDO: "RUNNING", LISTO: "DONE", ERROR: "ERROR", VACIO: "EMPTY" });
 
 // Reserva el día. false = ya había una fila (otro proceso, o ya se hizo).
-async function reservar(db, fecha) {
+// Con `rehacer`, un día ya cerrado se vuelve a abrir (se pisa lo guardado);
+// uno que se está calculando no se toca.
+async function reservar(db, fecha, { rehacer = false } = {}) {
+  const siExiste = rehacer
+    ? `DO UPDATE SET status = EXCLUDED.status, error = NULL, started_at = NOW(), finished_at = NULL,
+                     shipments = NULL, drivers = NULL, solution = NULL, plan_eval = NULL, real_eval = NULL
+        WHERE planning_plans.status <> EXCLUDED.status`
+    : "DO NOTHING";
   const r = await db.query(
     `INSERT INTO public.planning_plans (plan_date, status) VALUES ($1::date, $2)
-     ON CONFLICT (plan_date) DO NOTHING RETURNING plan_date`,
+     ON CONFLICT (plan_date) ${siExiste} RETURNING plan_date`,
     [fecha, ESTADOS.CALCULANDO],
   );
   return r.rows.length > 0;

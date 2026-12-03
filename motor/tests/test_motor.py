@@ -54,6 +54,58 @@ class Motor(unittest.TestCase):
                 if zona[x["envio_id"]] == "CABA":
                     self.assertGreaterEqual(x["llegada"], "16:30")
 
+    def test_salida_anticipada_lleva_solo_lo_ya_ingresado(self):
+        salidas = [{"ola": "mediodía", "hora": "12:30", "anticipada": True}, {"ola": "general", "hora": "15:30"},
+                   {"ola": "caba", "hora": "16:30", "zonas": ["CABA"]}]
+        p = formulario(n=60, choferes=3, salidas=salidas, carga_objetivo={"min": 25, "max": 40})
+        for i, e in enumerate(p["envios"]):  # 30 colectados a la mañana, 1 a las 12:25 (tarde para las 12:30), el resto después
+            e["ingreso"] = "2026-12-02T10:00:00" if i < 30 else "2026-12-02T12:25:00" if i == 30 else "2026-12-02T14:00:00"
+        self.assertEqual(esquemas.errores_formulario(p), [])
+        sol = plan(p)
+        self.revisar(p, sol)
+        self.assertEqual(sol["sin_asignar"], [])
+        temprano = {f"e{i}" for i in range(30)}
+        zona = {e["id"]: e["zona"] for e in p["envios"]}
+        antes = [r for r in sol["recorridos"] if r["salida"] == "12:30"]
+        self.assertEqual(len(antes), 1)  # 30 listos, carga mínima 25: alcanza para un solo recorrido
+        self.assertEqual({x["envio_id"] for x in antes[0]["paradas"]}, temprano)
+        self.assertTrue(all("12:30" <= x["llegada"] < "15:30" for x in antes[0]["paradas"]))  # tampoco espera la ola de CABA
+        self.assertTrue(any(zona[x["envio_id"]] == "CABA" for x in antes[0]["paradas"]))
+        for r in sol["recorridos"]:
+            if r["salida"] != "12:30":
+                self.assertEqual(r["salida"], "15:30")
+                self.assertTrue(all(x["envio_id"] not in temprano for x in r["paradas"]))
+
+    def test_salida_anticipada_con_mas_envios_que_lugar_llena_el_vehiculo(self):
+        salidas = [{"ola": "mediodía", "hora": "12:30", "anticipada": True}, {"ola": "general", "hora": "15:30"}]
+        p = formulario(n=120, choferes=6, salidas=salidas)
+        for i, e in enumerate(p["envios"]):  # 42 listos, alcanza para un chofer (carga mínima 25) con tope 40
+            e["ingreso"] = "2026-12-02T11:00:00" if i < 42 else None
+            e["zona"] = "Oeste"
+        sol = plan(p, segundos=4)
+        self.revisar(p, sol)
+        antes = [r for r in sol["recorridos"] if r["salida"] == "12:30"]
+        self.assertEqual([len(r["paradas"]) for r in antes], [40])
+        self.assertTrue(all(int(x["envio_id"][1:]) < 42 for x in antes[0]["paradas"]))
+        self.assertEqual(sol["sin_asignar"], [])
+
+    def test_salida_anticipada_con_pocos_envios_no_se_usa(self):
+        salidas = [{"ola": "mañana", "hora": "09:30", "anticipada": True}, {"ola": "general", "hora": "15:30"}]
+        p = formulario(n=30, choferes=2, salidas=salidas)
+        for i, e in enumerate(p["envios"]):  # 10 quedaron del día anterior: no alcanza para un recorrido de 25
+            e["ingreso"] = "2026-12-01T19:00:00" if i < 10 else None
+            e["zona"] = "Oeste"
+        sol = plan(p)
+        self.revisar(p, sol)
+        self.assertEqual({r["salida"] for r in sol["recorridos"]}, {"15:30"})
+        self.assertEqual(sol["sin_asignar"], [])
+        # Con carga mínima 10 sí sale uno a las 09:30, con esos diez.
+        p["reglas"]["carga_objetivo"] = {"min": 10, "max": 40}
+        sol = plan(p)
+        self.revisar(p, sol)
+        antes = [r for r in sol["recorridos"] if r["salida"] == "09:30"]
+        self.assertEqual([sorted(x["envio_id"] for x in r["paradas"]) for r in antes], [sorted(f"e{i}" for i in range(10))])
+
     def test_sin_coordenadas_y_sin_capacidad_quedan_sin_asignar_con_motivo(self):
         p = formulario(n=30, choferes=1, capacidad={"moto": 10, "auto": 10, "utilitario": 10, "utilitario++": 10})
         p["envios"][0]["lat"] = p["envios"][0]["lng"] = None

@@ -13,12 +13,16 @@
     "La Plata": ["LA PLATA"]
   },
 
+  "_salidas": "«anticipada»: sale una parte de los choferes solo con lo que ya está en el depósito (colectado al menos minutos_cierre_de_salida antes). El motor decide cuántos choferes; con pocos paquetes, esa salida no se usa.",
   "reglas": {
     "corte": "21:00",
     "salidas": [
+      { "ola": "mañana", "hora": "09:30", "anticipada": true },
+      { "ola": "mediodía", "hora": "12:30", "anticipada": true },
       { "ola": "general", "hora": "15:30" },
       { "ola": "caba", "hora": "16:30", "zonas": ["CABA"] }
     ],
+    "minutos_cierre_de_salida": 10,
     "minutos_por_parada": 4,
     "capacidad": { "moto": 40, "auto": 40, "utilitario": 40, "utilitario++": 40 },
     "carga_objetivo": { "min": 25, "max": 40 },

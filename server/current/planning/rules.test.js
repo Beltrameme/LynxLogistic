@@ -8,7 +8,7 @@ const { problema } = require("./fixtures");
 test("reglas por defecto: lo confirmado por Nico el 1-dic", () => {
   const r = pl.reglasPorDefecto();
   assert.equal(r.corte, "21:00");
-  assert.deepEqual(r.salidas.map((s) => s.hora), ["15:30", "16:30"]);
+  assert.deepEqual(r.salidas.map((s) => s.hora), ["09:30", "12:30", "15:30", "16:30"]);
   assert.deepEqual(r.carga_objetivo, { min: 25, max: 40 });
   assert.equal(r.objetivo_cumplimiento, 0.95);
   assert.ok(r.supuestos.includes("minutos_por_parada"));
@@ -55,4 +55,22 @@ test("estantería del depósito -> grupo (partido) y zona", () => {
   assert.equal(pl.zonaDeGrupo("OTRO"), null);
   // Todo grupo con territorio en config.json pertenece a alguna zona.
   for (const c of Object.values(pl.CONFIG.cuentas)) for (const g of Object.keys(c.territorio || {})) assert.ok(pl.zonaDeGrupo(g), g);
+});
+
+test("salidas anticipadas: no mueven la hora general y solo llevan lo ya ingresado", () => {
+  const r = pl.reglasPorDefecto();
+  assert.deepEqual(pl.salidasAnticipadas(r).map(pl.segAHhmm), ["09:30", "12:30"]);
+  assert.equal(pl.salidaDeZona(r, null), pl.hhmmASeg("15:30"));
+  // Una «anticipada» que no es anterior a la general no cuenta.
+  assert.deepEqual(pl.salidasAnticipadas({ salidas: [{ ola: "g", hora: "15:30" }, { ola: "x", hora: "17:00", anticipada: true }] }), []);
+  const doce = pl.hhmmASeg("12:30");
+  const ingresado = (ingreso, reglas = r) => pl.ingresadoPara({ ingreso }, "2026-11-25", doce, reglas);
+  assert.equal(ingresado("2026-11-25T12:20:00"), true); // justo 10 minutos antes
+  assert.equal(ingresado("2026-11-25T12:21:00"), false);
+  assert.equal(ingresado("2026-11-24T19:00:00"), true); // quedó del día anterior
+  assert.equal(ingresado("2026-11-26T08:00:00"), false);
+  assert.equal(ingresado(null), false);
+  assert.equal(ingresado("2026-11-25T12:21:00", { ...r, minutos_cierre_de_salida: 0 }), true);
+  const cierreMal = problema({ reglas: { minutos_cierre_de_salida: -5 } });
+  assert.ok(pl.validateProblem(cierreMal).errors.some((e) => e.includes("minutos_cierre_de_salida")));
 });

@@ -26,3 +26,25 @@ node scripts/planning-dia.js 2026-11-25 out  # arma un día real (solo lectura) 
 - Los 17 días hábiles del 3 al 27-nov arman un formulario y una línea base válidos.
 - Sobre esos 17 días, el corrector da exactamente los mismos números que el
   del laboratorio (visitas a tiempo, tarde y km), con tránsito ×1 y ×1,5.
+
+## Plan diario — R2
+
+| Pieza | Archivo | Qué hace |
+|---|---|---|
+| Cliente del motor | `motorClient.js` | Le manda el formulario al motor (`motor/`, servicio aparte) y retira la respuesta. |
+| Guardado | `planStore.js` | Una fila por día en `public.planning_plans`: la respuesta del motor y las dos mediciones. |
+| Trabajo diario | `planningJob.js` | Entre las 08:00 y las 12:00 (Buenos Aires) hace el plan de ayer, una sola vez. Si falla, queda como error con el motivo. |
+| Consultas | `planningRoutes.js` | `/v2/planning`, solo Admin Total: lista de días, detalle de un día y calcular un día a elección. |
+
+Es una medición: no asigna envíos ni toca recorridos. Viene apagado; se prende
+con `PLANNING_JOB=true` y `PLANNING_MOTOR_URL` (ver `.env.example`). Calcular
+un día a mano (`POST /v2/planning/plans/AAAA-MM-DD/run`) solo necesita
+`PLANNING_MOTOR_URL`.
+
+El corrector de este lado no tiene los tiempos de viaje: revisa las reglas, y
+los horarios y km del plan se guardan como los informa el motor
+(`plan_eval.segun_motor`).
+
+Salidas anticipadas (09:30 y 12:30, `"anticipada": true` en `config.json`): sale
+una parte de los choferes solo con lo que ya ingresó al depósito. El ingreso de
+cada envío es su hora de colecta en LightData.

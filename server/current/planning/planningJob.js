@@ -35,8 +35,9 @@ function segunMotor(problem, solution) {
 }
 
 // Hace el plan de un día. `motor` es una función (formulario) -> respuesta.
-async function planificarDia(pool, fecha, { motor, construir = buildFromSnapshot, guardado = store, log = console } = {}) {
-  if (!(await guardado.reservar(pool, fecha))) return { fecha, salteado: true };
+// `reservado`: el día ya fue reservado por quien llama (cálculo pedido a mano).
+async function planificarDia(pool, fecha, { motor, construir = buildFromSnapshot, guardado = store, log = console, reservado = false } = {}) {
+  if (!reservado && !(await guardado.reservar(pool, fecha))) return { fecha, salteado: true };
   let envios = null;
   let choferes = null;
   try {
