@@ -1,6 +1,7 @@
-// warehouse.js: la ruta de «Consultar» (POST /lookup). Sin base: permisos,
-// depósito, resolvedor de escaneo y lookupService van simulados; se prueba
-// el cableado (permiso, opciones de solo lectura, depósito y errores).
+// warehouse.js: la ruta de «Consultar» (POST /lookup) y el freno de
+// «Recepcionar» sin colecta (POST /receive). Sin base: permisos, depósito,
+// resolvedor de escaneo, lookupService, la recepción y el control de colecta
+// van simulados; se prueba el cableado.
 const { describe, test, expect, beforeAll, afterAll, beforeEach, jest: j } = require("@jest/globals");
 const express = require("express");
 
@@ -29,6 +30,8 @@ const { pool } = require("../../config/database");
 const roles = require("../../auth/roles");
 const lookup = require("./lookupService");
 const scan = require("../scan/resolveScan");
+const recv = require("./receiveService");
+const recep = require("../routes/receptionService");
 const router = require("./warehouse");
 
 let server;
@@ -38,7 +41,7 @@ let user;
 beforeAll(async () => {
   const app = express();
   app.use(express.json());
-  app.use((req, res, next) => { req.user = user; next(); });
+  app.use((req, res, next) => { req.user = user; req.pickerWarehouseId = 1; next(); });
   app.use(router);
   await new Promise((ok) => { server = app.listen(0, "127.0.0.1", ok); });
   base = `http://127.0.0.1:${server.address().port}`;
@@ -99,5 +102,73 @@ describe("POST /lookup", () => {
     err.mockRestore();
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ ok: false, error: "Error en el depósito" });
+  });
+});
+
+describe("POST /receive sin colecta: freno si el paquete es de una colecta de hoy", () => {
+  const COLECTA = { route_id: 12592, route_stop_id: 5, name: "CENTRO TARDE", store_name: "Tienda Uno" };
+  const recibir = (body) =>
+    fetch(`${base}/receive`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  let pendientes;
+  let receive;
+
+  beforeEach(() => {
+    user = { username: "picker1", rol: "ADMIN", perms: ["deposito.recibir"] };
+    pool.connect.mockResolvedValue({ query: j.fn(async () => ({ rows: [] })), release: j.fn() });
+    pool.query.mockImplementation(async (sql) =>
+      /FROM public\.routes WHERE id = \$1 AND type = 'PICKUP'/.test(sql) ? { rows: [{ warehouse_id: null }] } : { rows: [] });
+    pendientes = j.spyOn(recep, "colectasPendientesParaEscaneo").mockResolvedValue([]);
+    j.spyOn(recep, "attributeFromStoreScan").mockResolvedValue(null);
+    j.spyOn(recep, "attributeScan").mockResolvedValue({ status: "ATRIBUIDO" });
+    j.spyOn(recv, "prefetchGeo").mockResolvedValue(null);
+    receive = j.spyOn(recv, "receive").mockResolvedValue({ delivery: { id: 811916 }, shelf: { code: "A1" }, ops: { transitions: ["SHELVED"] }, alerts: [] });
+  });
+
+  test("frena (409) y ofrece la colecta, sin recibir", async () => {
+    pendientes.mockResolvedValue([COLECTA]);
+    const res = await recibir({ qr: "{\"id\":45000000001}" });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      ok: false, code: "COLECTA_PENDIENTE", delivery_id: 811916, colectas: [COLECTA],
+      error: "Este paquete es de la colecta CENTRO TARDE: recibilo con «Recepcionar colecta».",
+    });
+    expect(pendientes).toHaveBeenCalledWith(pool, { deliveryId: 811916, warehouseId: 1 });
+    expect(receive).not.toHaveBeenCalled();
+  });
+
+  test("con dos colectas, el texto nombra la tienda", async () => {
+    pendientes.mockResolvedValue([COLECTA, { ...COLECTA, route_id: 12600, name: "CENTRO MAÑANA" }]);
+    const body = await (await recibir({ qr: "x" })).json();
+    expect(body.error).toBe("Este paquete es de una colecta de hoy de Tienda Uno: recibilo con «Recepcionar colecta».");
+    expect(body.colectas).toHaveLength(2);
+  });
+
+  test("sin colecta pendiente recibe como siempre", async () => {
+    const res = await recibir({ qr: "x" });
+    expect(res.status).toBe(200);
+    expect(receive).toHaveBeenCalled();
+  });
+
+  test("«Recibir igual, sin colecta» (sin_colecta: true) no controla y recibe", async () => {
+    pendientes.mockResolvedValue([COLECTA]);
+    const res = await recibir({ qr: "x", sin_colecta: true });
+    expect(res.status).toBe(200);
+    expect(pendientes).not.toHaveBeenCalled();
+    expect(receive).toHaveBeenCalled();
+  });
+
+  test("con colecta elegida no controla", async () => {
+    const res = await recibir({ qr: "x", colecta_route_id: 12592 });
+    expect(res.status).toBe(200);
+    expect(pendientes).not.toHaveBeenCalled();
+  });
+
+  test("si el control falla, la recepción sigue", async () => {
+    pendientes.mockRejectedValue(new Error("se cayó la base"));
+    const err = j.spyOn(console, "error").mockImplementation(() => {});
+    const res = await recibir({ qr: "x" });
+    expect(res.status).toBe(200);
+    expect(receive).toHaveBeenCalled();
+    err.mockRestore();
   });
 });

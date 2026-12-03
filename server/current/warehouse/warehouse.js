@@ -409,6 +409,23 @@ router.post("/receive", pickerReceive, async (req, res) => {
     if (scan.sendScanError(res, err)) return;
     return fail(res, err);
   }
+  // «Recepcionar» sin colecta: si el paquete es de una colecta de hoy y nada
+  // lo va a sumar solo, se frena y se ofrecen esas colectas (409
+  // COLECTA_PENDIENTE). sin_colecta:true = el picker confirmó «Recibir igual,
+  // sin colecta». Si el control falla, la recepción sigue como siempre.
+  if (!colectaRouteId && b.sin_colecta !== true) {
+    try {
+      const colectas = await recep.colectasPendientesParaEscaneo(pool, { deliveryId: found.deliveryId, warehouseId: req.pickerWarehouseId ?? null });
+      if (colectas.length) {
+        const error = colectas.length === 1
+          ? `Este paquete es de la colecta ${colectas[0].name}: recibilo con «Recepcionar colecta».`
+          : `Este paquete es de una colecta de hoy${colectas[0].store_name ? ` de ${colectas[0].store_name}` : ""}: recibilo con «Recepcionar colecta».`;
+        return res.status(409).json({ ok: false, code: "COLECTA_PENDIENTE", error, delivery_id: found.deliveryId, colectas });
+      }
+    } catch (err) {
+      console.error("❌ /v2/warehouse/receive: control de colecta pendiente", err);
+    }
+  }
   // La reconsulta de dirección a Mercado Libre también va antes de la
   // transacción: adentro corría con el lock de delivery_status tomado.
   const refreshGeo = await recv.prefetchGeo(pool, found.deliveryId, { actor: req.user.username });
