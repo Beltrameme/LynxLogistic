@@ -20,6 +20,24 @@ const SUBLOGISTICAS = Object.freeze(Object.fromEntries(cuentasDe("sublogistica")
 
 const DEPOSITO_LARRAZABAL = Object.freeze({ ...CONFIG.deposito });
 
+// Nombre de una estantería del depósito -> grupo (hoy, el partido). Las de un
+// mismo grupo están juntas, así que retirar de varias no cuesta.
+// "LOMAS DE ZAMORA - Temperley" -> "LOMAS DE ZAMORA"; "Comuna 4" -> "CABA";
+// "GBA - Partido Tres De Febrero" -> "TRES DE FEBRERO"; "Sin clasificar" -> null.
+function grupoDeEstanteria(nombre) {
+  const partes = String(nombre || "").split(" - ").map((x) => x.trim());
+  const crudo = /^GBA$/i.test(partes[0]) && partes[1] ? partes[1].replace(/^Partido\s+/i, "") : partes[0];
+  const g = crudo.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s*\(.*$/, "").replace(/\s+/g, " ").trim();
+  if (!g || g === "SIN CLASIFICAR" || /^ESTANTERIA \d+$/.test(g)) return null;
+  return /^COMUNA \d+$/.test(g) ? "CABA" : g;
+}
+
+function zonaDeGrupo(grupo, zonas = CONFIG.zonas) {
+  if (!grupo) return null;
+  for (const [zona, grupos] of Object.entries(zonas)) if (grupos.includes(grupo)) return zona;
+  return null;
+}
+
 const VEHICULOS = Object.freeze(["moto", "auto", "utilitario", "utilitario++"]);
 
 function reglasPorDefecto() {
@@ -68,6 +86,8 @@ module.exports = {
   CUENTAS_NO_CHOFER,
   SUBLOGISTICAS,
   DEPOSITO_LARRAZABAL,
+  grupoDeEstanteria,
+  zonaDeGrupo,
   VEHICULOS,
   reglasPorDefecto,
   hhmmASeg,

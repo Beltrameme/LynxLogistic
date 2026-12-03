@@ -1,0 +1,8 @@
+{
+  "CABA": ["Norte cercano", "Oeste", "Sur"],
+  "Norte cercano": ["CABA", "Norte lejano", "Oeste"],
+  "Norte lejano": ["Norte cercano", "Oeste"],
+  "Oeste": ["CABA", "Norte cercano", "Norte lejano", "Sur"],
+  "Sur": ["CABA", "Oeste", "La Plata"],
+  "La Plata": ["Sur"]
+}

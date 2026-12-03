@@ -42,3 +42,17 @@ test("config.json: reglas válidas, modo del motor y cuentas por tipo", () => {
   // Cada día se puede pisar: otra lista de cuentas sin tocar el archivo.
   assert.deepEqual(pl.cuentasDe("sublogistica", { x: { tipo: "sublogistica" }, y: { tipo: "chofer" } }), ["x"]);
 });
+
+test("estantería del depósito -> grupo (partido) y zona", () => {
+  assert.equal(pl.grupoDeEstanteria("LOMAS DE ZAMORA - Temperley"), "LOMAS DE ZAMORA");
+  assert.equal(pl.grupoDeEstanteria("Morón - El Palomar"), "MORON");
+  assert.equal(pl.grupoDeEstanteria("Comuna 4"), "CABA");
+  assert.equal(pl.grupoDeEstanteria("GBA - Partido Tres De Febrero"), "TRES DE FEBRERO");
+  assert.equal(pl.grupoDeEstanteria("NORTE EXTERIOR (AGRUPADA: PILAR, ESCOBAR, CAMPANA, ZÁRATE) - Zárate"), "NORTE EXTERIOR");
+  assert.equal(pl.grupoDeEstanteria("Sin clasificar"), null);
+  assert.equal(pl.grupoDeEstanteria("Estantería 115"), null);
+  assert.equal(pl.zonaDeGrupo("NORTE EXTERIOR"), "Norte lejano");
+  assert.equal(pl.zonaDeGrupo("OTRO"), null);
+  // Todo grupo con territorio en config.json pertenece a alguna zona.
+  for (const c of Object.values(pl.CONFIG.cuentas)) for (const g of Object.keys(c.territorio || {})) assert.ok(pl.zonaDeGrupo(g), g);
+});
