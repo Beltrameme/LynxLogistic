@@ -300,7 +300,7 @@ async function eachInTx(pool, items, fn, log) {
       await client.query("COMMIT");
       if (r !== false) out.ok++;
     } catch (err) {
-      try { await client.query("ROLLBACK"); } catch (_) { /* conexión rota */ }
+      try { await client.query("ROLLBACK"); } catch { /* conexión rota */ }
       out.errors++;
       log.error(`[lightdata→nativos] envío ${item.deliveryId ?? item.delivery_id}: ${err.message}`);
     } finally {
@@ -324,6 +324,51 @@ async function linkPass(pool, { log = console, lookbackDays } = {}) {
   const plan = await planLinks(pool, { lookbackDays });
   const res = await eachInTx(pool, plan.matches, (db, m) => insertLink(db, m), log);
   return { natives: plan.natives, linked: res.ok, ambiguous: plan.ambiguous.length, unmatched: plan.unmatched.length, errors: res.errors };
+}
+
+// Cuándo salió a reparto según LightData: su primer «En camino» en el
+// historial de estados. null si nunca lo informó (pasó directo a entregado, o
+// lo primero que se vio fue una visita fallida).
+async function outForDeliveryAt(db, lightdataId) {
+  const { rows } = await db.query(
+    `SELECT fecha_estado FROM legacy.envios_estado_historial
+      WHERE lightdata_id = $1::bigint AND lower(btrim(estado)) = 'en camino'
+      ORDER BY id ASC LIMIT 1`,
+    [lightdataId]
+  );
+  return isoDate(rows[0]?.fecha_estado);
+}
+
+// Fechas que la API expone (pickup_at, assigned_at, completed_at) para los
+// pasos recién copiados. Valen las que informa LightData (ISO con zona); si
+// no vienen, la de esta pasada. Nunca se pisa una fecha ya cargada.
+//   pickup_at    = fecha de colecta.
+//   assigned_at  = salida a reparto (primer «En camino»). Sin ese dato y
+//                  entregado en la misma pasada, no puede quedar después de
+//                  la entrega: se toma la de entrega.
+//   completed_at = fecha del estado «Entregado».
+async function stampDates(db, deliveryId, steps, link) {
+  const delivered = steps.includes(OPS.DELIVERED) ? isoDate(link.fecha_estado) : null;
+  if (steps.includes(OPS.COLLECTED)) {
+    await db.query(
+      `UPDATE public.delivery_status SET pickup_at = COALESCE(pickup_at, $2::timestamptz, NOW()) WHERE delivery_id = $1`,
+      [deliveryId, isoDate(link.fecha_colecta)]
+    );
+  }
+  if (steps.includes(OPS.OUT_FOR_DELIVERY)) {
+    await db.query(
+      `UPDATE public.delivery_status
+          SET assigned_at = COALESCE(assigned_at, $2::timestamptz, LEAST(NOW(), $3::timestamptz))
+        WHERE delivery_id = $1`,
+      [deliveryId, await outForDeliveryAt(db, link.lightdata_id), delivered]
+    );
+  }
+  if (steps.includes(OPS.DELIVERED)) {
+    await db.query(
+      `UPDATE public.delivery_status SET completed_at = COALESCE(completed_at, $2::timestamptz, NOW()) WHERE delivery_id = $1`,
+      [deliveryId, delivered]
+    );
+  }
 }
 
 // Aplica la copia de estado de UN vínculo en la transacción `db`. Relee con
@@ -351,14 +396,8 @@ async function applyMirror(db, deliveryId) {
   }
   // delivery_status.status NO se toca: la API lo expone como `status` y en un
   // nativo no lleva texto del proveedor. Lo que dice LightData queda en el
-  // vínculo (last_estado). Al entregarse, la fecha es la que informa LightData
-  // (fecha_estado, ISO con zona) y, si no viene, la de esta pasada.
-  if (plan.steps.includes(OPS.DELIVERED)) {
-    await db.query(
-      `UPDATE public.delivery_status SET completed_at = COALESCE(completed_at, $2::timestamptz, NOW()) WHERE delivery_id = $1`,
-      [deliveryId, isoDate(link.fecha_estado)]
-    );
-  }
+  // vínculo (last_estado).
+  await stampDates(db, deliveryId, plan.steps, link);
   await db.query(
     `UPDATE public.native_lightdata_links SET last_estado = $2, last_mirrored_at = NOW() WHERE delivery_id = $1`,
     [deliveryId, link.estado ?? null]
@@ -445,5 +484,6 @@ async function twinsPass(pool, { log = console, env = process.env } = {}) {
 module.exports = {
   isEnabled, phoneKey, cpKey, nameKey, matchTwins, targetFromLegacy, pathTo, mirrorPlan,
   planLinks, openLinks, linkPass, mirrorPass, applyMirror, twinsPass, insertLink, lightdataHas, unlink,
+  stampDates, outForDeliveryAt,
   DEFAULT_LOOKBACK_DAYS,
 };
