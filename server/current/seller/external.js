@@ -21,6 +21,7 @@ const { isAttempted, lastDeliveryOutcomeSql } = require("../delivery/attempt")
 const { publicStatusOf } = require("../delivery/publicStatus")
 const { enqueueWebhookRecompute } = require("../delivery/webhookQueue")
 const { ensureTrackingToken, activeTrackingTokensBulk, buildTrackingUrl, regenerateTrackingToken } = require("../delivery/trackingToken")
+const { TRACE_DRIVER_JOIN, TRACE_DRIVER_COLUMNS, driverName, loadTimeline, timelineJson } = require("../delivery/deliveryTrace")
 
 // Fase 0.5-C: límite de tamaño de payload propio de esta API, sin tocar el
 // `express.json({limit:'50mb'})` global de index.js (compartido con otros
@@ -106,10 +107,12 @@ async function obtenerDeliveryExterno(db, deliveryId, storeId, accountId = null)
             ds.ops_status, ds.label_printed_at, ds.geo_status, ds.status_ml,
             ${lastDeliveryOutcomeSql("d.id")} AS last_delivery_outcome,
             ds.fecha_wynflex, ds.created_at, ds.updated_at,
-            df.precio_cliente, df.importe_cobranza
+            df.precio_cliente, df.importe_cobranza,
+            ${TRACE_DRIVER_COLUMNS}
        FROM public.deliveries d
        LEFT JOIN public.delivery_status ds ON ds.delivery_id = d.id
        LEFT JOIN public.delivery_financials df ON df.delivery_id = d.id
+       ${TRACE_DRIVER_JOIN}
       WHERE d.id = $1 AND d.store_id = $2 AND ($3::bigint IS NULL OR d.account_id = $3)`,
     [deliveryId, storeId, accountId]
   );
@@ -233,6 +236,9 @@ function deliveryAJson(row, trackingToken = null) {
     importe_cobranza: row.importe_cobranza != null ? Number(row.importe_cobranza) : null,
     external_reference: row.external_reference,
     label_url: row.lynx_code ? `/v2/store/external/deliveries/${row.id}/label` : null,
+    // Nombre de pila del chofer, recién cuando el envío salió a reparto
+    // (ver deliveryTrace.js). null si todavía no salió o no se conoce.
+    driver_name: driverName(row),
     assigned_at: row.assigned_at,
     pickup_at: row.pickup_at,
     completed_at: row.completed_at,
@@ -482,10 +488,12 @@ router.get("/deliveries", rateLimitMiddleware("read"), async (req, res) => {
               ds.ops_status, ds.label_printed_at, ds.geo_status, ds.status_ml,
               ${lastDeliveryOutcomeSql("d.id")} AS last_delivery_outcome,
               ds.fecha_wynflex, ds.fecha_wynflex::text AS fecha_cursor, ds.created_at, ds.updated_at,
-              df.precio_cliente, df.importe_cobranza
+              df.precio_cliente, df.importe_cobranza,
+              ${TRACE_DRIVER_COLUMNS}
          FROM public.deliveries d
          LEFT JOIN public.delivery_status ds ON ds.delivery_id = d.id
          LEFT JOIN public.delivery_financials df ON df.delivery_id = d.id
+         ${TRACE_DRIVER_JOIN}
         WHERE d.store_id = $1 AND ($2::bigint IS NULL OR d.account_id = $2)
         ${filters.join("\n        ")}
         ORDER BY ds.fecha_wynflex DESC NULLS LAST, d.id DESC
@@ -988,7 +996,7 @@ router.post("/deliveries", rateLimitMiddleware("create"), async (req, res) => {
       delivery: freshRow ? deliveryAJson(freshRow, trackingToken) : null,
     });
   } catch (error) {
-    try { await client?.query("ROLLBACK"); } catch {}
+    try { await client?.query("ROLLBACK"); } catch { /* conexión rota: ya no hay qué deshacer */ }
     client?.release?.();
 
     if (error.code === "23505") {
@@ -1001,7 +1009,7 @@ router.post("/deliveries", rateLimitMiddleware("create"), async (req, res) => {
         try {
           const replay = await replayByIdempotencyKey({ store_id, accountIdNum, idempotencyKey, idempotencyFingerprint, idempotencyLegacyFingerprint, authAccountId });
           if (replay) return res.status(replay.status).json(replay.body);
-        } catch {}
+        } catch { /* sin fila que devolver: sigue al error de abajo */ }
       }
 
       if (constraint.includes("external_reference")) {
@@ -1047,7 +1055,14 @@ router.get("/deliveries/:id", rateLimitMiddleware("read"), async (req, res) => {
     // de insertar).
     const trackingToken = await ensureTrackingToken(pool, id);
 
-    return res.status(200).json({ ok: true, promise, delivery: deliveryAJson(row, trackingToken) });
+    // Recorrido con horarios: los mismos pasos que la página de seguimiento
+    // (y que los webhooks). Solo acá, no en el listado: es una consulta por envío.
+    const delivery = deliveryAJson(row, trackingToken);
+    delivery.timeline = timelineJson(await loadTimeline(pool, id), {
+      public_status: delivery.public_status, at: row.updated_at ?? row.created_at,
+    });
+
+    return res.status(200).json({ ok: true, promise, delivery });
   } catch (error) {
     return sendExternalError(res, error, "GET /deliveries/:id");
   }

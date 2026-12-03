@@ -10,6 +10,7 @@ const { publicTrackingRateLimit } = require("./publicTrackingRateLimit");
 const { publicStatusOf } = require("./publicStatus");
 const { isAttempted, lastDeliveryOutcomeSql } = require("./attempt");
 const { getPersistedPromise, toPublicPromiseJson } = require("./promiseService");
+const { loadTimeline, timelineJson } = require("./deliveryTrace");
 
 // Mismo shape de columnas que webhookEvents.loadDeliveryForWebhook (Fase 5)
 // -- se repite acá (no se importa) porque esa función toma un deliveryId
@@ -43,32 +44,13 @@ async function loadDeliveryForTracking(db, deliveryId) {
   return rows[0] ?? null;
 }
 
-// Cronología pública: reutiliza webhook_events (Fase 5), que ya llega
-// deduplicado por diseño (recomputeAndEmit no inserta si el public_status
-// no cambió de verdad). Esa tabla solo se puebla cuando corre el job de
-// recálculo (WEBHOOKS_JOB_ENABLED) -- si nunca corrió para este Delivery,
-// no hay fila, y el caller cae al fallback de "solo estado actual" (ver
-// sección 8 del diseño de Fase 6: "si el historial no permite obtener una
-// secuencia confiable, mostrar únicamente el estado actual y los hitos
-// verificables" -- exactamente este caso, no es un bug).
-async function loadTimeline(db, deliveryId) {
-  const { rows } = await db.query(
-    `SELECT event_type, public_status, occurred_at
-       FROM public.webhook_events
-      WHERE delivery_id = $1
-      ORDER BY id ASC`,
-    [deliveryId]
-  );
-  return rows;
-}
-
 function buildPublicPayload(row, timelineRows) {
   const attempted = isAttempted({ lastOutcome: row.last_delivery_outcome, statusMl: row.status_ml });
   const publicStatus = publicStatusOf(row.ops_status, row.label_printed_at, attempted);
 
-  const timeline = timelineRows.length
-    ? timelineRows.map((e) => ({ public_status: e.public_status, event_type: e.event_type, occurred_at: e.occurred_at }))
-    : [{ public_status: publicStatus, event_type: null, occurred_at: row.updated_at ?? row.created_at }];
+  // Sin filas en webhook_events (el recálculo nunca corrió para este envío)
+  // se muestra solo el estado actual: ver deliveryTrace.js.
+  const timeline = timelineJson(timelineRows, { public_status: publicStatus, at: row.updated_at ?? row.created_at });
 
   const lastEventAt = timelineRows.length ? timelineRows[timelineRows.length - 1].occurred_at : null;
   const lastUpdatedAt = lastEventAt && row.updated_at
