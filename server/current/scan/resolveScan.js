@@ -129,11 +129,12 @@ async function byTracking(pool, tracking) {
 //   allowImport     traer de ML (con OAuth) o de LightData lo que Current no tiene
 //   refreshStatus   consultar el estado al que gobierna el envío (ML o LightData)
 //   allowShelf      devolver { kind:'shelf' } en vez de error si es una estantería
+//   keepQr          guardar el texto del QR de ML leído (false = solo lectura, «Consultar»)
 //   deps            { saveDelivery, updateDeliveryMLStatus, hasMlToken } (pruebas)
 // Devuelve { kind:'delivery', deliveryId, via, ml:{statusUnreachable?} }
 //       o  { kind:'shelf', token }.
 async function resolveScan(pool, raw, opts = {}) {
-  const { tracking = null, allowImport = true, refreshStatus = true, allowShelf = false, deps = {} } = opts;
+  const { tracking = null, allowImport = true, refreshStatus = true, allowShelf = false, keepQr = true, deps = {} } = opts;
   const c = classify(raw, { tracking });
   const ml = {};
 
@@ -203,7 +204,7 @@ async function resolveScan(pool, raw, opts = {}) {
     }
   }
 
-  if (c.type === "ml") await keepLabelQr(pool, deliveryId, raw, deps);
+  if (c.type === "ml" && keepQr) await keepLabelQr(pool, deliveryId, raw, deps);
   if (refreshStatus) await refreshGoverningStatus(pool, deliveryId, ml, deps);
   return { kind: "delivery", deliveryId, via, ml };
 }

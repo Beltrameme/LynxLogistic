@@ -48,6 +48,7 @@
 //   GET    /shelves/:id/deliveries      qué hay en la estantería
 //   GET    /shelf-for/:postalCode       a qué estantería iría un CP (sorteo); ?lat=&lng= prueba también el polígono
 //   GET    /misplaced                   bandeja: estanteado donde no le toca
+//   POST   /lookup                      «Consultar»: a qué estantería le toca un paquete y en cuál está { qr } (solo lectura)
 //   POST   /receive                     recepción en planta { qr } | { tracking } (ML, LightData o Lynx)
 //                                        + colecta_route_id?: la colecta que se está recibiendo (Colectas en vivo, Control 3)
 //   GET    /colectas?date=              colectas del día para elegir cuál se recibe (con lo recibido por parada)
@@ -70,6 +71,7 @@ const driverLinks = require("../zones/driverLinks");
 const ops = require("../delivery/opsService");
 const { saveDelivery, updateDeliveryMLStatus } = require("../../utils/mercadolibre");
 const scan = require("../scan/resolveScan");
+const lookup = require("./lookupService");
 // Adaptador TRANSITORIO: registra la etiqueta de LightData en el resolvedor
 // de escaneo (envíos que Current no conoce y están en Legacy). Al retirar
 // LightData se borra esta línea.
@@ -355,6 +357,22 @@ router.get("/shelf-for/:postalCode", shelfView, async (req, res) => {
     const shelf = await svc.shelfForDelivery(pool, warehouseId, { postalCodeNorm: norm, lat: req.query.lat, lng: req.query.lng });
     res.json({ ok: true, postal_code_norm: norm, shelf });
   } catch (err) { fail(res, err); }
+});
+
+// «Consultar» (app del picker): escaneás un paquete y dice a qué estantería
+// le toca ir, en cuál está y si su ubicación es dudosa. Solo lectura: no da
+// de alta envíos que Lynx no tiene, no consulta el estado a Mercado Libre ni
+// guarda el QR leído. Es POST porque el QR de ML es un JSON: no va en la URL.
+router.post("/lookup", shelfView, async (req, res) => {
+  const b = req.body ?? {};
+  try {
+    const warehouseId = await resolveWarehouseId(req);
+    const found = await scan.resolveScan(pool, b.qr ?? b.code ?? b.tracking, { allowImport: false, refreshStatus: false, keepQr: false });
+    res.json({ ok: true, ...(await lookup.lookupDelivery(pool, { deliveryId: found.deliveryId, warehouseId })) });
+  } catch (err) {
+    if (scan.sendScanError(res, err)) return;
+    fail(res, err);
+  }
 });
 
 /* ---------- recepción en planta ---------- */
