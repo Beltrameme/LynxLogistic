@@ -9,7 +9,7 @@
 // backend) -- este componente solo sabe renderizar la lista que le pasan
 // y, si `lockedStoreId` viene seteado, ocultar el selector porque ya está
 // decidido (Seller con una sola Store autorizada).
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
 import { authFetch } from "../../lib/authFetch";
@@ -244,6 +244,12 @@ export default function DeliveryIntakeForm({
 
   const currentAddressKey = addressKey(form);
   const addressWarnings = checked && checked.key === currentAddressKey ? checked.warnings : [];
+  // Al aparecer, el aviso se muestra entero junto con los botones.
+  const warningRef = useRef<HTMLDivElement>(null);
+  const hasAddressWarnings = addressWarnings.length > 0;
+  useEffect(() => {
+    if (hasAddressWarnings) warningRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [hasAddressWarnings, checked]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -308,15 +314,6 @@ export default function DeliveryIntakeForm({
   return (
     <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
       {error ? <div style={alertStyle("danger")}>{error}</div> : null}
-      {addressWarnings.length ? (
-        <div style={alertStyle("warning")} role="alert">
-          <div style={{ fontWeight: 700, marginBottom: 6 }}>Revisá la dirección antes de crear el envío</div>
-          <ul style={{ margin: 0, paddingLeft: 18 }}>
-            {addressWarnings.map((w) => <li key={w.code + w.text}>{w.text}</li>)}
-          </ul>
-          <div style={{ ...helperStyle, marginTop: 8 }}>Si está bien, podés crearlo igual.</div>
-        </div>
-      ) : null}
 
       {!lockedStoreId ? (
         <div style={twoGridStyle}>
@@ -418,6 +415,16 @@ export default function DeliveryIntakeForm({
         </div>
       </div>
 
+      {/* Junto a los botones: es donde mira quien acaba de tocar «Crear envío». */}
+      {addressWarnings.length ? (
+        <div ref={warningRef} style={{ ...alertStyle("warning"), scrollMarginBottom: 80 }} role="alert">
+          <div style={{ fontWeight: 700, marginBottom: 6 }}>Revisá la dirección antes de crear el envío</div>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            {addressWarnings.map((w) => <li key={w.code + w.text}>{w.text}</li>)}
+          </ul>
+          <div style={{ ...helperStyle, marginTop: 8 }}>Si está bien, podés crearlo igual.</div>
+        </div>
+      ) : null}
       <div style={actionsRowStyle}>
         <Button type="submit" variant="primary" disabled={!canSubmit || submitting || checking}>
           {checking ? "Revisando la dirección..." : submitting ? "Creando..." : addressWarnings.length ? "Crear igual" : "Crear envío"}
