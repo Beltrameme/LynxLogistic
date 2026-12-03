@@ -117,7 +117,9 @@ async function withTx(res, fn, okStatus = 200) {
     client = null;
     return res.status(okStatus).json({ ok: true, ...result });
   } catch (err) {
-    try { await client?.query("ROLLBACK"); } catch {}
+    // Si el ROLLBACK falla, la conexión ya está rota: no hay nada que
+    // deshacer, se libera igual y se responde con el error original.
+    try { await client?.query("ROLLBACK"); } catch { /* conexión rota: ya no hay qué deshacer */ }
     client?.release?.();
     return fail(res, err);
   }
