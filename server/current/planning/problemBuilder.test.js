@@ -65,6 +65,21 @@ test("armado del formulario desde el snapshot del día (solo lectura)", async ()
   assert.equal(ev.real.sin_resolver, 1);
 });
 
+test("una ubicación en 0,0 o lejos del depósito entra al formulario sin ubicación", async () => {
+  const fila = (envio, latitud, longitud) => ({
+    envio_id: envio, chofer_id: "7", cuenta: "juan", vehiculo: "Auto", final_price: "2000", estado_snapshot: "Entregado",
+    latitud, longitud, cp: "1702", estado_envio: "Entregado", fecha_estado: "2026-11-25T20:00:00.000Z",
+  });
+  const filas = [fila("1", "0", "0"), fila("2", "-31.42", "-64.18"), fila("3", "-34.10", "-59.03"), fila("4", "-34,61", "-58,51")];
+  const { problem } = await pl.buildFromSnapshot(poolFalso(filas, []).pool, "2026-11-25");
+  assert.deepEqual(pl.validateProblem(problem).errors, []);
+  // 1: LightData no la ubicó; 2: Córdoba; 3: Zárate (unos 80 km, se reparte); 4: Ciudadela.
+  assert.deepEqual(problem.envios.map((e) => [e.id, e.lat, e.lng]), [["1", null, null], ["2", null, null], ["3", -34.1, -59.03], ["4", -34.61, -58.51]]);
+  // El radio se puede pisar por día.
+  const corto = await pl.buildFromSnapshot(poolFalso(filas, []).pool, "2026-11-25", { radioKm: 50 });
+  assert.deepEqual(corto.problem.envios.map((e) => e.lat), [null, null, null, -34.61]);
+});
+
 test("estanterías del depósito: grupo y zona de cada envío, territorio de la sublogística", async () => {
   const fila = (envio, chofer, cuenta, cp) => ({
     envio_id: envio, chofer_id: chofer, cuenta, vehiculo: "Auto", final_price: "2000", estado_snapshot: "Entregado",

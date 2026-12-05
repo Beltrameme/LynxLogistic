@@ -3,6 +3,8 @@
 // Se cambia ahí, sin tocar código; cada día se puede pisar pasando `reglas`
 // o `cuentas` a buildFromSnapshot.
 
+const { haversineKm } = require("../routes/routeOrder");
+
 const CONFIG = Object.freeze(require("./config.json"));
 
 const TIPOS_CUENTA = Object.freeze(["chofer", "sublogistica", "no_chofer"]);
@@ -36,6 +38,15 @@ function zonaDeGrupo(grupo, zonas = CONFIG.zonas) {
   if (!grupo) return null;
   for (const [zona, grupos] of Object.entries(zonas)) if (grupos.includes(grupo)) return zona;
   return null;
+}
+
+// ¿La ubicación sirve para planificar? LightData manda 0,0 cuando no pudo
+// ubicar la dirección, y a veces un punto en otra provincia. Lo que quede a
+// más de `radioKm` del depósito cuenta como sin ubicación: un solo punto así
+// hace que el servicio de mapas rechace la matriz de todo el día.
+function ubicacionValida(lat, lng, deposito = CONFIG.deposito, radioKm = CONFIG.radio_maximo_km) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  return haversineKm({ lat, lng }, deposito) <= radioKm;
 }
 
 const VEHICULOS = Object.freeze(["moto", "auto", "utilitario", "utilitario++"]);
@@ -110,6 +121,7 @@ module.exports = {
   DEPOSITO_LARRAZABAL,
   grupoDeEstanteria,
   zonaDeGrupo,
+  ubicacionValida,
   VEHICULOS,
   reglasPorDefecto,
   hhmmASeg,

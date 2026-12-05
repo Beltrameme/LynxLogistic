@@ -3,6 +3,9 @@
 
   "deposito": { "id": "larrazabal", "lat": -34.658932, "lng": -58.493823, "warehouse_id": 1 },
 
+  "_radio_maximo_km": "Hasta qué distancia del depósito (en línea recta) una ubicación se toma como válida. LightData manda 0,0 cuando no pudo ubicar la dirección, y a veces un punto en otra provincia: todo lo que quede más lejos entra al formulario sin ubicación y el motor lo deja sin asignar (SIN_COORDENADAS).",
+  "radio_maximo_km": 150,
+
   "_zonas": "Qué partidos (grupos de estanterías del depósito) forman cada zona. El grupo sale del nombre de la estantería: lo que está antes de « - », en mayúsculas y sin acentos; las comunas son CABA.",
   "zonas": {
     "CABA": ["CABA"],

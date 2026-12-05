@@ -6,7 +6,8 @@
 // De dónde sale cada cosa:
 //   · envíos y quién los llevó: driver_daily_snapshot del día (sin Turbo y
 //     sin las cuentas que no son choferes), con latitud/longitud/CP de
-//     legacy.envios;
+//     legacy.envios (una ubicación en 0,0 o lejos del depósito cuenta como
+//     sin ubicación: config.json, radio_maximo_km);
 //   · vehículo: driver_data.vehiculo (sin dato = auto);
 //   · pago por envío: mediana de final_price del chofer ese día;
 //   · disponibilidad: los choferes que trabajaron ese día (hasta que
@@ -19,7 +20,7 @@
 // (lightdata_id del envío, driver_data.id del chofer) y coordenadas.
 
 const { toPoint } = require("../zones/polygon");
-const { CONFIG, cuentasDe, DEPOSITO_LARRAZABAL, reglasPorDefecto, normalizarVehiculo, grupoDeEstanteria, zonaDeGrupo } = require("./rules");
+const { CONFIG, cuentasDe, DEPOSITO_LARRAZABAL, reglasPorDefecto, normalizarVehiculo, grupoDeEstanteria, zonaDeGrupo, ubicacionValida } = require("./rules");
 
 const SQL_ENVIOS = `
   SELECT s.lightdata_id::text            AS envio_id,
@@ -114,6 +115,7 @@ async function buildFromSnapshot(pool, fecha, opciones = {}) {
     deposito = DEPOSITO_LARRAZABAL,
     cuentas = CONFIG.cuentas,
     zonas = CONFIG.zonas,
+    radioKm = CONFIG.radio_maximo_km,
     zonaDe = (lat, lng, cp, grupo) => zonaDeGrupo(grupo, zonas) ?? zonaPorCp(cp),
   } = opciones;
   const excluidas = new Set(cuentasDe("no_chofer", cuentas).map((c) => c.toLowerCase()));
@@ -161,7 +163,8 @@ async function buildFromSnapshot(pool, fecha, opciones = {}) {
     const envios = [];
     const porChofer = new Map();
     for (const f of filas) {
-      const p = toPoint(f.latitud, f.longitud);
+      const q = toPoint(f.latitud, f.longitud);
+      const p = q && ubicacionValida(q[0], q[1], deposito, radioKm) ? q : null;
       const lat = p ? Math.round(p[0] * 1e6) / 1e6 : null;
       const lng = p ? Math.round(p[1] * 1e6) / 1e6 : null;
       envios.push({
